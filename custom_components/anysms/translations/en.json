@@ -109,11 +109,11 @@
     "send_failed": {
       "message": "SMS not sent: {error}"
     },
-    "entry_not_loaded": {
-      "message": "AnySMS account not found or not loaded."
-    },
     "invalid_recipient": {
       "message": "Number in international format: 00 or +, country code, number."
+    },
+    "invalid_sender": {
+      "message": "Sender: up to 16 digits or 11 characters."
     }
   },
   "services": {
@@ -131,7 +131,7 @@
         },
         "message": {
           "name": "Message",
-          "description": "Over 160 characters (€ and brackets count twice) it is sent as concatenated SMS. Umlauts and € are fine; characters such as ° or emoji switch to Unicode with 70 characters per SMS."
+          "description": "Over 160 characters (€ and square or curly brackets count twice) it is sent as concatenated SMS. Umlauts and € are fine; characters such as ° or emoji switch to Unicode with 70 characters per SMS."
         },
         "sender": {
           "name": "Sender",

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-import re
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -45,6 +44,7 @@ from .api import (
     AnySmsError,
     async_send,
     normalize_recipient,
+    valid_sender,
 )
 
 API_KEY = {vol.Required(CONF_API_KEY): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))}
@@ -81,8 +81,7 @@ def _gateway_int(user_input: dict[str, Any]) -> dict[str, Any]:
 
 
 def _check_sender(sender: str, errors: dict[str, str]) -> None:
-    # API: max. 16 digits or 11 characters
-    if not re.fullmatch(r"\d{1,16}|.{1,11}", sender):
+    if not valid_sender(sender):
         errors[CONF_SENDER] = "invalid_sender"
 
 

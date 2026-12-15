@@ -65,7 +65,7 @@ data:
 response_variable: sms  # msgid, price, balance
 ```
 
-Messages over 160 characters are sent as concatenated SMS. Text in the GSM alphabet (letters A–Z, digits, German umlauts and ß, € and brackets) goes out as a normal SMS; € and brackets count as two characters. Any other character (°, ✓, emoji) switches the SMS to Unicode, which holds 70 characters, and an emoji takes two of them.
+Messages over 160 characters are sent as concatenated SMS. Text in the GSM alphabet (letters A–Z, digits, German umlauts and ß, €, brackets) goes out as a normal SMS; € and `[ ] { } \ ^ ~ |` count as two characters. Any other character (°, ✓, emoji) switches the SMS to Unicode, which holds 70 characters, and an emoji takes two of them.
 If the gateway refuses a message (no credit, spam block, ...), the action fails with the gateway error code.
 
 ## Delivery status reports
@@ -90,6 +90,7 @@ Every report fires the event `anysms_status`:
 
 | Field | Value |
 | :---- | :---- |
+| `config_entry_id` | AnySMS account entry |
 | `device_id` | device of the AnySMS account |
 | `msgid` | message id, also returned by `anysms.send_sms` |
 | `recipient` | number the SMS went to |
@@ -97,6 +98,8 @@ Every report fires the event `anysms_status`:
 | `time` | time reported by the gateway (Unix time) |
 | `text` | status text of the gateway |
 | `test` | `true` for the test call from the customer area |
+
+Every sent SMS fires the event `anysms_sent` with `config_entry_id`, `device_id`, `recipient`, `msgid` and `price`.
 
 The webhook id works like a password: whoever knows it can fire fake `anysms_status` events, nothing else.
 

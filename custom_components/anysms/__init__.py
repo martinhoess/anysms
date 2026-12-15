@@ -13,7 +13,7 @@ import voluptuous as vol
 
 from homeassistant.components import webhook
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY, CONF_CLIENT_ID, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import (
@@ -21,7 +21,7 @@ from homeassistant.exceptions import (
     HomeAssistantError,
     ServiceValidationError,
 )
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import config_validation as cv, device_registry as dr, service
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.update_coordinator import (
@@ -48,6 +48,7 @@ from .api import (
     async_send,
     balance_from_send,
     normalize_recipient,
+    valid_sender,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -81,12 +82,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register anysms.send_sms."""
 
     async def send_sms(call: ServiceCall) -> ServiceResponse:
-        entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
-        if entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED:
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="entry_not_loaded")
+        entry: AnySmsConfigEntry = service.async_get_config_entry(hass, DOMAIN, call.data["config_entry_id"])
         recipient = normalize_recipient(call.data[CONF_RECIPIENT])
         if recipient is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_recipient")
+        if CONF_SENDER in call.data and not valid_sender(call.data[CONF_SENDER]):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_sender")
         return await async_send_sms(
             hass, entry, recipient, call.data["message"],
             call.data.get(CONF_SENDER), call.data.get(CONF_GATEWAY), call.data.get(CONF_STATUS_REPORT),
@@ -198,7 +199,9 @@ async def async_send_sms(
     else:
         # utf=1 wants UTF-16 as hex; plain UTF-8 arrives as garbage (real test 15.12.2026)
         text, unicode = message.encode("utf-16-be").hex().upper(), True
-        length = len(text) // 4
+        # API doc: text up to 160 characters, long=1 beyond; unclear whether the gateway counts hex
+        # characters or UTF-16 units, so count the hex text (long=1 only allows concatenation)
+        length = len(text)
     params = {
         "id": entry.data[CONF_CLIENT_ID],
         "pass": entry.data[CONF_API_KEY],
@@ -206,9 +209,9 @@ async def async_send_sms(
         "absender": sender or entry.options[CONF_SENDER],
         "nummer": recipient,
         "text": text,
-        # one SMS holds 160 septets, 70 UTF-16 units in unicode mode
+        # one SMS holds 160 septets
         "utf": int(unicode),
-        "long": int(length > (70 if unicode else 160)),
+        "long": int(length > 160),
     }
     # all selectable gateways (20, 28, 29) offer status reports (AnySMS customer area, 12/2026)
     if entry.options.get(CONF_STATUS_REPORT) if status_report is None else status_report:

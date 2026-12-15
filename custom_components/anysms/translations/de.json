@@ -109,11 +109,11 @@
     "send_failed": {
       "message": "SMS nicht gesendet: {error}"
     },
-    "entry_not_loaded": {
-      "message": "AnySMS-Zugang nicht gefunden oder nicht geladen."
-    },
     "invalid_recipient": {
       "message": "Nummer im internationalen Format: 00 oder +, Ländervorwahl, Nummer."
+    },
+    "invalid_sender": {
+      "message": "Absender: höchstens 16 Ziffern oder 11 Zeichen."
     }
   },
   "services": {
@@ -131,7 +131,7 @@
         },
         "message": {
           "name": "Nachricht",
-          "description": "Über 160 Zeichen (€ und Klammern zählen doppelt) geht sie als verkettete SMS raus. Umlaute und € sind kein Problem; Zeichen wie ° oder Emoji schalten auf Unicode mit 70 Zeichen je SMS."
+          "description": "Über 160 Zeichen (€ sowie eckige und geschweifte Klammern zählen doppelt) geht sie als verkettete SMS raus. Umlaute und € sind kein Problem; Zeichen wie ° oder Emoji schalten auf Unicode mit 70 Zeichen je SMS."
         },
         "sender": {
           "name": "Absender",

@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # @master on purpose: the latest release (2026.11.0) predates HA 2026.12, the version tested here
       - uses: home-assistant/actions/hassfest@master
 
   hacs:

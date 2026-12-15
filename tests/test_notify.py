@@ -34,12 +34,13 @@ async def _send(hass: HomeAssistant, message: str) -> None:
         # GSM but not ISO-8859-15: must not turn into "?"
         ("Δ", "0394", "1", "0"),
         ("a\nb", "a%0Ab", "0", "0"),
-        ("✓" * 70, "2713" * 70, "1", "0"),
-        ("✓" * 71, "2713" * 71, "1", "1"),
+        # unicode: long=1 once the hex text exceeds 160 characters
+        ("✓" * 40, "2713" * 40, "1", "0"),
+        ("✓" * 41, "2713" * 41, "1", "1"),
         ("B ✓", "004200202713", "1", "0"),
-        # an emoji is a surrogate pair, two of the 70 units
-        ("😀" * 35, "D83DDE00" * 35, "1", "0"),
-        ("😀" * 36, "D83DDE00" * 36, "1", "1"),
+        # an emoji is a surrogate pair, 8 hex characters
+        ("😀" * 20, "D83DDE00" * 20, "1", "0"),
+        ("😀" * 21, "D83DDE00" * 21, "1", "1"),
     ],
 )
 async def test_send(hass: HomeAssistant, aioclient_mock, entry, message, text, utf, long) -> None:
@@ -101,6 +102,14 @@ async def test_service_any_number(hass: HomeAssistant, aioclient_mock, entry) ->
         await hass.services.async_call(
             DOMAIN, "send_sms", {"config_entry_id": "nope", "recipient": RECIPIENT, "message": "x"}, blocking=True
         )
+    # same limit as the setup dialog: 16 digits or 11 characters
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "send_sms",
+            {"config_entry_id": entry.entry_id, "recipient": RECIPIENT, "message": "x", "sender": "Home Assistant"},
+            blocking=True,
+        )
+    assert len(sends(aioclient_mock)) == 1
 
 
 @pytest.mark.parametrize(("option", "field", "notify"), [(False, True, "1"), (True, False, None), (True, None, "1")])

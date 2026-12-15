@@ -58,6 +58,11 @@ class AnySmsError(Exception):
         super().__init__(text if code is None else f"{text} (err:{code})")
 
 
+def valid_sender(sender: str) -> bool:
+    """API: at most 16 digits or 11 characters."""
+    return re.fullmatch(r"\d{1,16}|.{1,11}", sender) is not None
+
+
 def normalize_recipient(number: str) -> str | None:
     """Return 00… without separators, None if it is no international number."""
     number = re.sub(r"^\+", "00", re.sub(r"[\s/-]", "", number))
