@@ -15,7 +15,7 @@ uv run -q --python 3.14 --no-project --with-requirements requirements_test.txt p
 - Python 3.14, `uv` baut eine Wegwerf-Umgebung. `pytest.ini` braucht `-p no:respx`, sonst bricht der Start am httpx-Alias.
 - Die Tests mocken das Gateway (`aioclient_mock`), es geht nie eine echte SMS raus.
 - Stand 2026-12-15: 31 grün (HA 2026.12.2).
-- `hassfest` lokal (Beleg 2026-12-15: „Invalid integrations: 0“), Core-Skripte im Tag der Mindestversion:
+- `hassfest` lokal (Beleg 2026-12-15: „Invalid integrations: 0“), Core-Skripte im Tag der Testversion (`requirements_test.txt`):
 
   ```bash
   git clone -q --depth 1 --branch 2026.12.2 --filter=blob:none --sparse https://github.com/home-assistant/core.git <tmp>/core

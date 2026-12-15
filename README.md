@@ -105,4 +105,6 @@ at every start; that is expected. The action `notify.anysms` is gone: switch aut
 
 ## Upgrading from 0.1.0
 
+Requires Home Assistant 2026.12 or later from 0.3.0 on.
+
 0.1.0 entries (one per recipient) are not migrated. Delete them and set the account up again.
