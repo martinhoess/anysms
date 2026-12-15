@@ -13,7 +13,7 @@ uv run -q --python 3.14 --no-project --with-requirements requirements_test.txt p
   Home Assistant `2026.9.4` mit, dieselbe Version wie `hacs.json` → `homeassistant`.
   Ändert sich die Mindestversion, ziehen beide im selben Commit mit.
 - Die Tests mocken das Gateway (`aioclient_mock`), es geht nie eine echte SMS raus.
-- Stand 2026-12-15: 27 grün.
+- Stand 2026-12-15: 28 grün.
 - `hassfest` lokal (Beleg 2026-12-15: „Invalid integrations: 0“), Core-Skripte im Tag der Mindestversion:
 
   ```bash

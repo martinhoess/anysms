@@ -152,6 +152,18 @@ async def test_yaml_import_two_blocks(hass: HomeAssistant, aioclient_mock) -> No
     assert not ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000")
 
 
+async def test_yaml_import_national_number(hass: HomeAssistant, aioclient_mock) -> None:
+    """A block with a national number is reported, not silently dropped, whatever the order."""
+    reply(aioclient_mock)
+    base = {"platform": DOMAIN, "client_id": 100000, "api_key": "secret"}
+    blocks = [{**base, "name": "ok", "recipient": RECIPIENT}, {**base, "name": "bad", "recipient": "0170000001"}]
+    assert await async_setup_component(hass, "notify", {"notify": blocks})
+    await hass.async_block_till_done()
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+    assert [s.title for s in entry.subentries.values()] == ["ok"]
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000")
+
+
 async def test_remove_recipient(hass: HomeAssistant, entry) -> None:
     """Removing a recipient removes its entity; the account stays loaded."""
     sub = next(iter(entry.subentries))

@@ -43,7 +43,9 @@ async def async_get_service(
     async with hass.data.setdefault(f"{DOMAIN}_import", asyncio.Lock()):
         entry = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, str(config[CONF_CLIENT_ID]))
         recipient = normalize_recipient(config[CONF_RECIPIENT])
-        if entry is None or recipient is None:
+        if recipient is None:
+            result = {"type": FlowResultType.ABORT, "reason": "invalid_recipient"}
+        elif entry is None:
             result = await hass.config_entries.flow.async_init(
                 DOMAIN, context={"source": SOURCE_IMPORT}, data=dict(config)
             )
