@@ -22,3 +22,6 @@ send_sms:
       selector:
         select:
           options: ["20", "28", "29"]
+    status_report:
+      selector:
+        boolean:

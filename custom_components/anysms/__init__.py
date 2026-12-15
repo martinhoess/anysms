@@ -71,6 +71,7 @@ SEND_SMS_SCHEMA = vol.Schema(
         vol.Required("message"): cv.string,
         vol.Optional(CONF_SENDER): cv.string,
         vol.Optional(CONF_GATEWAY): vol.All(vol.Coerce(int), vol.In(GATEWAYS)),
+        vol.Optional(CONF_STATUS_REPORT): cv.boolean,
     }
 )
 
@@ -87,7 +88,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_recipient")
         return await async_send_sms(
             hass, entry, recipient, call.data["message"],
-            call.data.get(CONF_SENDER), call.data.get(CONF_GATEWAY),
+            call.data.get(CONF_SENDER), call.data.get(CONF_GATEWAY), call.data.get(CONF_STATUS_REPORT),
         )
 
     hass.services.async_register(
@@ -174,6 +175,7 @@ async def async_send_sms(
     message: str,
     sender: str | None = None,
     gateway: int | None = None,
+    status_report: bool | None = None,
 ) -> dict[str, Any]:
     """Send one SMS with the account of entry; options give the defaults."""
     # plain text goes out as ISO-8859-15 (API doc), so it must fit both that and GSM 03.38
@@ -201,7 +203,7 @@ async def async_send_sms(
         "long": int(length > (70 if unicode else 160)),
     }
     # all selectable gateways (20, 28, 29) offer status reports (AnySMS customer area, 12/2026)
-    if entry.options.get(CONF_STATUS_REPORT):
+    if entry.options.get(CONF_STATUS_REPORT) if status_report is None else status_report:
         params["notify"] = 1
     try:
         result = await async_send(async_get_clientsession(hass), params)

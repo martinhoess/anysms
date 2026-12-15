@@ -140,6 +140,10 @@
         "gateway": {
           "name": "Gateway",
           "description": "Standard: Gateway des Zugangs."
+        },
+        "status_report": {
+          "name": "Statusbericht",
+          "description": "Statusbericht anfordern (Ereignis anysms_status). Standard: Einstellung des Zugangs."
         }
       }
     }

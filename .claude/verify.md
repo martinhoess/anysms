@@ -14,7 +14,7 @@ uv run -q --python 3.14 --no-project --with-requirements requirements_test.txt p
   `hacs.json` → `homeassistant` ist die Mindestversion 2026.12.0. Ändert sich eins, ziehen beide im selben Commit mit.
 - Python 3.14, `uv` baut eine Wegwerf-Umgebung. `pytest.ini` braucht `-p no:respx`, sonst bricht der Start am httpx-Alias.
 - Die Tests mocken das Gateway (`aioclient_mock`), es geht nie eine echte SMS raus.
-- Stand 2026-12-15: 37 grün (HA 2026.12.2).
+- Stand 2026-12-15: 40 grün (HA 2026.12.2).
 - `hassfest` lokal (Beleg 2026-12-15: „Invalid integrations: 0“), Core-Skripte im Tag der Testversion (`requirements_test.txt`):
 
   ```bash

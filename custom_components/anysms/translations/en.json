@@ -140,6 +140,10 @@
         "gateway": {
           "name": "Gateway",
           "description": "Default: gateway of the account."
+        },
+        "status_report": {
+          "name": "Status report",
+          "description": "Request a delivery status report (event anysms_status). Default: setting of the account."
         }
       }
     }

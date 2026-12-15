@@ -100,6 +100,19 @@ async def test_service_any_number(hass: HomeAssistant, aioclient_mock, entry) ->
         )
 
 
+@pytest.mark.parametrize(("option", "field", "notify"), [(False, True, "1"), (True, False, None), (True, None, "1")])
+async def test_service_status_report(hass: HomeAssistant, aioclient_mock, entry, option, field, notify) -> None:
+    """status_report of the action overrides the account option; left out, the option applies."""
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "status_report": option})
+    await hass.async_block_till_done()
+    reply(aioclient_mock)
+    data = {"config_entry_id": entry.entry_id, "recipient": RECIPIENT, "message": "ON"}
+    if field is not None:
+        data["status_report"] = field
+    await hass.services.async_call(DOMAIN, "send_sms", data, blocking=True)
+    assert sends(aioclient_mock)[0].get("notify") == notify
+
+
 async def test_status_report(hass: HomeAssistant, aioclient_mock, hass_client_no_auth, entry) -> None:
     """With status report on: notify=1 and the webhook turns reports into events."""
     hass.config_entries.async_update_entry(entry, options={**entry.options, "status_report": True})

@@ -4,7 +4,7 @@ Custom integration for the [AnySMS HTTP gateway](https://www.any-sms.info/)
 ([API description](https://www.any-sms.biz/docs/any_sms_gateway.pdf)).
 
 - notify entity per fixed recipient (`notify.send_message`)
-- action `anysms.send_sms` to any number, sender and gateway selectable
+- action `anysms.send_sms` to any number, sender, gateway and status report selectable
 - sensor with the account balance
 - optional delivery status reports as event `anysms_status`
 
@@ -60,6 +60,7 @@ data:
   message: Hello world
   sender: Home        # optional
   gateway: "28"       # optional
+  status_report: true # optional, default from the account options
 response_variable: sms  # msgid, price, balance
 ```
 
