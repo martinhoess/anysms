@@ -14,7 +14,11 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue
+from homeassistant.helpers.issue_registry import (
+    IssueSeverity,
+    async_create_issue,
+    async_delete_issue,
+)
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 
 from . import AnySmsConfigEntry, async_send_sms
@@ -26,7 +30,8 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
         vol.Required(CONF_CLIENT_ID): cv.positive_int,
         vol.Required(CONF_API_KEY): cv.string,
         vol.Optional(CONF_CODE, default=20): vol.All(vol.Coerce(int), vol.In([20, 28, 29])),
-        vol.Required(CONF_RECIPIENT): cv.string,
+        # unquoted +49… is a YAML int and loses its +
+        vol.Required(CONF_RECIPIENT): lambda v: f"+{v}" if isinstance(v, int) else cv.string(v),
         vol.Optional(CONF_SENDER, default="hass"): cv.string,
     }
 )
@@ -57,6 +62,8 @@ async def async_get_service(
                 ))
             result = {"type": FlowResultType.ABORT, "reason": "already_configured"}
     ok = result["type"] is FlowResultType.CREATE_ENTRY or result.get("reason") == "already_configured"
+    if ok:
+        async_delete_issue(hass, DOMAIN, f"yaml_import_failed_{config[CONF_CLIENT_ID]}")
     async_create_issue(
         hass,
         HOMEASSISTANT_DOMAIN if ok else DOMAIN,

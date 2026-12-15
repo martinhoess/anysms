@@ -164,6 +164,19 @@ async def test_yaml_import_national_number(hass: HomeAssistant, aioclient_mock) 
     assert ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000")
 
 
+async def test_yaml_import_unquoted_plus(hass: HomeAssistant, aioclient_mock) -> None:
+    """`recipient: +49…` without quotes arrives as int; the + comes back, an old failure issue goes."""
+    ir.async_create_issue(hass, DOMAIN, "yaml_import_failed_100000", is_fixable=False,
+                          severity=ir.IssueSeverity.WARNING, translation_key="yaml_import_failed")
+    reply(aioclient_mock)
+    yaml = {"platform": DOMAIN, "client_id": 100000, "api_key": "secret", "recipient": 491770000000}
+    assert await async_setup_component(hass, "notify", {"notify": [yaml]})
+    await hass.async_block_till_done()
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+    assert [s.data["recipient"] for s in entry.subentries.values()] == ["00491770000000"]
+    assert not ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000")
+
+
 async def test_remove_recipient(hass: HomeAssistant, entry) -> None:
     """Removing a recipient removes its entity; the account stays loaded."""
     sub = next(iter(entry.subentries))

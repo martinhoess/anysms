@@ -63,9 +63,23 @@ If the gateway refuses a message (no credit, spam block, ...), the action fails 
 
 ## Delivery status reports
 
-Only for gateways 10, 11, 20, 21, 28 and 30, and Home Assistant must be reachable from the internet
-(e.g. Home Assistant Cloud). Enable **Request status report** in the options; the options dialog shows what
-to enter in the AnySMS customer area (server domain and port, script path `api/webhook/<id>`).
+AnySMS can report whether an SMS reached the phone. It calls a URL of yours for every report, and
+this integration receives it with a Home Assistant webhook. Requirements:
+
+- gateway 10, 11, 20, 21, 28 or 30 (not 29)
+- Home Assistant reachable from the internet, e.g. Home Assistant Cloud (Nabu Casa) or your own domain
+
+AnySMS has no API to set the URL, so this is a one-time manual step in the AnySMS customer area:
+
+1. In Home Assistant open the AnySMS entry → **Configure**. The dialog shows scheme, domain, port and
+   script path for your installation. Tick **Request status report** and save.
+2. AnySMS customer area → **Einstellung Ihres Servers**: choose `https`, enter the domain without path
+   (e.g. `abc123.ui.nabu.casa`) and port `443`, **Serverdaten speichern**.
+3. Same page → **Notify: Weiterleitung des Statusberichts** → *Script-Details*: enter the path shown in
+   step 1, `api/webhook/<id>` (no leading `/`), **Notifydaten speichern**.
+4. Optional: **Testaufruf auf eigenes Script durchführen** there. Home Assistant fires an `anysms_status`
+   event (Developer tools → Events → listen to `anysms_status`).
+
 Every report fires the event `anysms_status`:
 
 | Field | Value |
@@ -74,6 +88,8 @@ Every report fires the event `anysms_status`:
 | `recipient` | number, if the SMS was sent since the last restart |
 | `status` | `delivered`, `buffered` or `failed` |
 | `time` | time reported by the gateway |
+
+The webhook id works like a password: whoever knows it can fire fake `anysms_status` events, nothing else.
 
 ## Upgrading from 0.0.x
 
