@@ -102,7 +102,7 @@ async def test_status_report(hass: HomeAssistant, aioclient_mock, hass_client_no
         "&not=Die+SMS+wurde+erfolgreich+%FCbermittelt.&status=0&test=1"
     )
     assert resp.status == 200
-    resp = await client.post(f"/api/webhook/{WEBHOOK_ID}", data={"msgid": "4711", "nummer": RECIPIENT, "status": "2", "time": "1"})
+    resp = await client.get(f"/api/webhook/{WEBHOOK_ID}?msgid=4711&nummer={RECIPIENT}&status=2&time=1&not=100%2541")
     assert resp.status == 200
     resp = await client.get(f"/api/webhook/{WEBHOOK_ID}", params={"msgid": "../x"})
     assert resp.status == 400
@@ -110,7 +110,7 @@ async def test_status_report(hass: HomeAssistant, aioclient_mock, hass_client_no
     assert [{k: e.data[k] for k in ("msgid", "recipient", "status", "text", "test")} for e in events] == [
         {"msgid": "123456", "recipient": "0049151123456", "status": "delivered",
          "text": "Die SMS wurde erfolgreich übermittelt.", "test": True},
-        {"msgid": "4711", "recipient": RECIPIENT, "status": "failed", "text": "", "test": False},
+        {"msgid": "4711", "recipient": RECIPIENT, "status": "failed", "text": "100%41", "test": False},
     ]
 
 

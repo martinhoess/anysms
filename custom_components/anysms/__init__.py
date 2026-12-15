@@ -119,7 +119,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> No
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     webhook.async_register(
         hass, DOMAIN, entry.title, entry.data[CONF_WEBHOOK_ID],
-        _async_handle_status, allowed_methods=["GET", "POST"],
+        _async_handle_status, allowed_methods=["GET"],
     )
     entry.async_on_unload(lambda: webhook.async_unregister(hass, entry.data[CONF_WEBHOOK_ID]))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -139,10 +139,8 @@ async def _async_handle_status(
     hass: HomeAssistant, webhook_id: str, request: web.Request
 ) -> web.Response:
     """Status report from AnySMS: msgid, nummer, status, time, not (text), test."""
-    # AnySMS encodes in ISO-8859-1 (not=…%FCbermittelt)
-    data: dict[str, Any] = dict(parse_qsl(request.query_string, encoding="latin-1"))
-    if request.method == "POST":
-        data.update(await request.post())
+    # AnySMS calls GET and encodes in ISO-8859-1 (not=…%FCbermittelt); raw, so nothing is decoded twice
+    data: dict[str, Any] = dict(parse_qsl(request.rel_url.raw_query_string, encoding="latin-1"))
     entry = next(
         (e for e in hass.config_entries.async_loaded_entries(DOMAIN) if e.data[CONF_WEBHOOK_ID] == webhook_id),
         None,
