@@ -31,6 +31,9 @@ async def _send(hass: HomeAssistant, message: str) -> None:
         ("€" * 80, "%A4" * 80, "0", "0"),
         ("€" * 81, "%A4" * 81, "0", "1"),
         ("21 °C", "00320031002000B00043", "1", "0"),
+        # GSM but not ISO-8859-15: must not turn into "?"
+        ("Δ", "0394", "1", "0"),
+        ("a\nb", "a%0Ab", "0", "0"),
         ("✓" * 70, "2713" * 70, "1", "0"),
         ("✓" * 71, "2713" * 71, "1", "1"),
         ("B ✓", "004200202713", "1", "0"),
@@ -134,6 +137,7 @@ async def test_status_report(hass: HomeAssistant, aioclient_mock, hass_client_no
     resp = await client.get(f"/api/webhook/{WEBHOOK_ID}", params={"msgid": "../x"})
     assert resp.status == 400
     await hass.async_block_till_done()
+    assert all(e.data["device_id"] for e in events)
     assert [{k: e.data[k] for k in ("msgid", "recipient", "status", "text", "test")} for e in events] == [
         {"msgid": "123456", "recipient": "0049151123456", "status": "delivered",
          "text": "Die SMS wurde erfolgreich übermittelt.", "test": True},
@@ -144,3 +148,22 @@ async def test_status_report(hass: HomeAssistant, aioclient_mock, hass_client_no
 async def test_unload(hass: HomeAssistant, entry) -> None:
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert hass.states.get(NOTIFY).state == "unavailable"
+
+
+async def test_activity(hass: HomeAssistant, aioclient_mock, entry) -> None:
+    """Every send fires anysms_sent with the account device, described for its activity log."""
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.anysms import logbook
+
+    events = async_capture_events(hass, "anysms_sent")
+    reply(aioclient_mock)
+    await _send(hass, "ON")
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
+    assert [e.data for e in events] == [{
+        "config_entry_id": entry.entry_id, "device_id": device.id, "recipient": RECIPIENT,
+        "msgid": "4711", "price": "6.5 Cent",
+    }]
+    described = {}
+    logbook.async_describe_events(hass, lambda domain, event, fn: described.update({event: fn}))
+    assert described["anysms_sent"](events[0])["message"] == f"sent SMS 4711 to {RECIPIENT} (6.5 Cent)"

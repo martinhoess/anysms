@@ -7,6 +7,7 @@ Custom integration for the [AnySMS HTTP gateway](https://www.any-sms.info/)
 - action `anysms.send_sms` to any number, sender, gateway and status report selectable
 - sensor with the account balance
 - optional delivery status reports as event `anysms_status`
+- sent SMS (event `anysms_sent`) and status reports in the activity log of the account device
 
 ## Requirements
 
@@ -64,7 +65,7 @@ data:
 response_variable: sms  # msgid, price, balance
 ```
 
-Messages over 160 characters are sent as concatenated SMS. Text in the GSM alphabet (letters, digits, German umlauts and ß, € and brackets) goes out as a normal SMS. Any other character (°, ✓, emoji) switches the SMS to Unicode, which holds 70 characters, and an emoji takes two of them.
+Messages over 160 characters are sent as concatenated SMS. Text in the GSM alphabet (letters A–Z, digits, German umlauts and ß, € and brackets) goes out as a normal SMS; € and brackets count as two characters. Any other character (°, ✓, emoji) switches the SMS to Unicode, which holds 70 characters, and an emoji takes two of them.
 If the gateway refuses a message (no credit, spam block, ...), the action fails with the gateway error code.
 
 ## Delivery status reports
@@ -89,6 +90,7 @@ Every report fires the event `anysms_status`:
 
 | Field | Value |
 | :---- | :---- |
+| `device_id` | device of the AnySMS account |
 | `msgid` | message id, also returned by `anysms.send_sms` |
 | `recipient` | number the SMS went to |
 | `status` | `delivered`, `buffered` or `failed` |

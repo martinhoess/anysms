@@ -26,6 +26,8 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -47,7 +49,10 @@ from .api import (
 
 API_KEY = {vol.Required(CONF_API_KEY): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))}
 OPTIONS = {
-    vol.Required(CONF_GATEWAY, default=GATEWAYS[0]): vol.In(GATEWAYS),
+    # select options are strings; options keep the gateway as int
+    vol.Required(CONF_GATEWAY, default=str(GATEWAYS[0])): SelectSelector(
+        SelectSelectorConfig(options=[str(g) for g in GATEWAYS])
+    ),
     vol.Required(CONF_SENDER): str,
 }
 USER_SCHEMA = vol.Schema({vol.Required(CONF_CLIENT_ID): cv.positive_int, **API_KEY, **OPTIONS})
@@ -64,6 +69,15 @@ def _status_url(hass: HomeAssistant, webhook_id: str) -> dict[str, str]:
         domain, port, scheme = "(no external URL in Home Assistant)", "443", "https"
     return {"scheme": scheme, "domain": domain, "port": port, "path": webhook.async_generate_path(webhook_id).lstrip("/")}
 RECIPIENT_SCHEMA = vol.Schema({vol.Required(CONF_NAME): str, vol.Required(CONF_RECIPIENT): str})
+
+
+def _form_values(values: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """Stored options as the form shows them (gateway as string)."""
+    return values and {**values, CONF_GATEWAY: str(values.get(CONF_GATEWAY, GATEWAYS[0]))}
+
+
+def _gateway_int(user_input: dict[str, Any]) -> dict[str, Any]:
+    return {**user_input, CONF_GATEWAY: int(user_input[CONF_GATEWAY])}
 
 
 def _check_sender(sender: str, errors: dict[str, str]) -> None:
@@ -115,11 +129,11 @@ class AnySmsConfigFlow(ConfigFlow, domain=DOMAIN):
                         **{k: user_input[k] for k in (CONF_CLIENT_ID, CONF_API_KEY)},
                         CONF_WEBHOOK_ID: webhook.async_generate_id(),
                     },
-                    options={k: user_input[k] for k in (CONF_GATEWAY, CONF_SENDER)},
+                    options={k: _gateway_int(user_input)[k] for k in (CONF_GATEWAY, CONF_SENDER)},
                 )
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
+            data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, _form_values(user_input)),
             errors=errors,
         )
 
@@ -184,11 +198,11 @@ class AnySmsOptionsFlow(OptionsFlow):
         if user_input is not None:
             _check_sender(user_input[CONF_SENDER], errors)
             if not errors:
-                return self.async_create_entry(data=user_input)
+                return self.async_create_entry(data=_gateway_int(user_input))
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                OPTIONS_SCHEMA, user_input or self.config_entry.options
+                OPTIONS_SCHEMA, _form_values(user_input or self.config_entry.options)
             ),
             description_placeholders=_status_url(self.hass, self.config_entry.data[CONF_WEBHOOK_ID]),
             errors=errors,

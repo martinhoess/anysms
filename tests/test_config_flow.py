@@ -15,7 +15,8 @@ from custom_components.anysms.api import DOMAIN
 
 from .conftest import ACCOUNT, NOTIFY, OPTIONS, RECIPIENT, SENSOR, reply, sends
 
-USER = {**ACCOUNT, **OPTIONS}
+# the frontend sends the gateway as string (select selector)
+USER = {**ACCOUNT, **OPTIONS, "gateway": str(OPTIONS["gateway"])}
 
 
 async def _submit(hass: HomeAssistant, data: dict):
@@ -86,8 +87,11 @@ async def test_options(hass: HomeAssistant, aioclient_mock, entry) -> None:
     """Gateway, sender and status report; form shows where to enter the webhook."""
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["description_placeholders"]["path"] == "api/webhook/hook123"
+    # stored int gateway is preselected as the string the select offers
+    suggested = {str(k): (k.description or {}).get("suggested_value") for k in result["data_schema"].schema}
+    assert suggested["gateway"] == str(entry.options["gateway"])
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"gateway": 28, "sender": "Auto", "status_report": True}
+        result["flow_id"], {"gateway": "28", "sender": "Auto", "status_report": True}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options == {"gateway": 28, "sender": "Auto", "status_report": True}

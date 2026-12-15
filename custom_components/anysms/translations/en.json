@@ -12,7 +12,7 @@
         },
         "data_description": {
           "api_key": "API key from the AnySMS customer area (Zugangsdaten), not the login password.",
-          "gateway": "SMS route, see the price list on any-sms.info.",
+          "gateway": "SMS route; prices are listed in the AnySMS customer area.",
           "sender": "Up to 16 digits or 11 characters."
         }
       },
@@ -46,14 +46,14 @@
     "step": {
       "init": {
         "title": "AnySMS options",
-        "description": "Status reports need an address reachable from the internet (e.g. Home Assistant Cloud). In the AnySMS customer area under \"Einstellung Ihres Servers\" enter {scheme}://{domain} port {port}, and under \"Notify: Weiterleitung des Statusberichts\" the script {path}. Each report fires the event anysms_status.",
+        "description": "Status reports need an address reachable from the internet (e.g. Home Assistant Cloud). In the AnySMS customer area under \"Einstellung Ihres Servers\" choose {scheme}, enter {domain} and port {port}; under \"Notify: Weiterleitung des Statusberichts\" enter the script {path}. Each report fires the event anysms_status.",
         "data": {
           "gateway": "Default gateway",
           "sender": "Default sender",
           "status_report": "Request status report"
         },
         "data_description": {
-          "gateway": "SMS route, see the price list on any-sms.info.",
+          "gateway": "SMS route; prices are listed in the AnySMS customer area.",
           "sender": "Up to 16 digits or 11 characters.",
           "status_report": "Sends every SMS with notify=1."
         }
@@ -131,7 +131,7 @@
         },
         "message": {
           "name": "Message",
-          "description": "Over 160 characters it is sent as concatenated SMS. Umlauts and € are fine; characters such as ° or emoji switch to Unicode with 70 characters per SMS."
+          "description": "Over 160 characters (€ and brackets count twice) it is sent as concatenated SMS. Umlauts and € are fine; characters such as ° or emoji switch to Unicode with 70 characters per SMS."
         },
         "sender": {
           "name": "Sender",

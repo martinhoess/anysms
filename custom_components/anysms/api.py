@@ -17,12 +17,14 @@ CONF_STATUS_REPORT = "status_report"
 CONF_WEBHOOK_ID = "webhook_id"
 SUBENTRY_RECIPIENT = "recipient"
 EVENT_STATUS = "anysms_status"
+EVENT_SENT = "anysms_sent"
 # status report: 0 delivered, 1 buffered, 2 not deliverable (AnySMS customer area)
 STATUS = {"0": "delivered", "1": "buffered", "2": "failed"}
 GATEWAYS = [20, 28, 29]
-# GSM 03.38 alphabet: the gateway drops other characters from plain text (° in the real test 15.12.2026)
+# GSM 03.38 alphabet: the gateway drops other characters from plain text (° in the real test 15.12.2026);
+# 0x09 left out, it is Ç or ç depending on the table
 GSM7 = set(
-    "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?"
+    "@£$¥èéùìò\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?"
     "¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
 )
 GSM7_EXT = set("^{}\\[~]|€\f")  # two septets each

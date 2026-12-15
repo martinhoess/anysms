@@ -21,7 +21,7 @@ from homeassistant.exceptions import (
     HomeAssistantError,
     ServiceValidationError,
 )
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.update_coordinator import (
@@ -37,6 +37,7 @@ from .api import (
     CONF_STATUS_REPORT,
     CONF_WEBHOOK_ID,
     DOMAIN,
+    EVENT_SENT,
     EVENT_STATUS,
     STATUS,
     GATEWAYS,
@@ -138,6 +139,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> N
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
 
+def _account_device_id(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
+    """Device of the account (balance sensor); events carry it for the logbook."""
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
+    return device.id if device else None
+
+
 async def _async_handle_status(
     hass: HomeAssistant, webhook_id: str, request: web.Request
 ) -> web.Response:
@@ -157,6 +164,7 @@ async def _async_handle_status(
         EVENT_STATUS,
         {
             "config_entry_id": entry.entry_id,
+            "device_id": _account_device_id(hass, entry),
             "msgid": msgid,
             "recipient": number if number.isdigit() and len(number) <= 20 else None,
             "status": STATUS.get(status, status[:16]),
@@ -217,5 +225,10 @@ async def async_send_sms(
         ) from err
     if (balance := balance_from_send(result)) is not None:
         entry.runtime_data.coordinator.async_set_updated_data(balance)
-    msgid = result.get("MSGID", "").strip()
-    return {"msgid": msgid, "price": result.get("Preis", "").strip(), "balance": balance}
+    response = {"msgid": result.get("MSGID", "").strip(), "price": result.get("Preis", "").strip(), "balance": balance}
+    hass.bus.async_fire(
+        EVENT_SENT,
+        {"config_entry_id": entry.entry_id, "device_id": _account_device_id(hass, entry), "recipient": recipient,
+         "msgid": response["msgid"], "price": response["price"]},
+    )
+    return response
