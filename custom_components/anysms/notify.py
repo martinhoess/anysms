@@ -115,4 +115,4 @@ class AnySmsNotifyEntity(NotifyEntity):
 
     async def async_send_message(self, message: str, title: str | None = None) -> None:
         """Send the message; SMS has no title."""
-        await async_send_sms(self.hass, self._entry, self._recipient, message)
+        await async_send_sms(self.hass, self._entry, self._recipient, message, context=self._context)

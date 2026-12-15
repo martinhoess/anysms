@@ -100,6 +100,8 @@ Every report fires the event `anysms_status`:
 | `test` | `true` for the test call from the customer area |
 
 Every sent SMS fires the event `anysms_sent` with `config_entry_id`, `device_id`, `recipient`, `msgid` and `price`.
+Both events carry the context of the action that sent the SMS (the status report via its `msgid`, as long as Home Assistant
+has not restarted or reloaded the integration in between), so the activity log shows the automation or user behind them under "What happened".
 
 The webhook id works like a password: whoever knows it can fire fake `anysms_status` events, nothing else.
 

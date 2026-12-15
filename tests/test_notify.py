@@ -7,7 +7,7 @@ import traceback
 import aiohttp
 import pytest
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from pytest_homeassistant.common import async_capture_events
 
@@ -135,6 +135,7 @@ async def test_status_report(hass: HomeAssistant, aioclient_mock, hass_client_no
     hass.config_entries.async_update_entry(entry, options={**entry.options, "status_report": True})
     await hass.async_block_till_done()
     reply(aioclient_mock)
+    sent = async_capture_events(hass, "anysms_sent")
     await _send(hass, "ON")
     assert sends(aioclient_mock)[0]["notify"] == "1"
 
@@ -157,6 +158,19 @@ async def test_status_report(hass: HomeAssistant, aioclient_mock, hass_client_no
          "text": "Die SMS wurde erfolgreich übermittelt.", "test": True},
         {"msgid": "4711", "recipient": RECIPIENT, "status": "failed", "text": "100%41", "test": False},
     ]
+    # the report of our send carries the context of the action, so the activity log shows the same cause
+    assert events[1].context.id == sent[0].context.id
+    assert events[0].context.id != sent[0].context.id
+
+    from custom_components.anysms import logbook
+
+    described = {}
+    logbook.async_describe_events(hass, lambda domain, event, fn: described.update({event: fn}))
+    assert [described["anysms_status"](e) for e in events] == [
+        {"name": "AnySMS", "message": "Delivered: SMS 123456 to 0049151123456 (test)",
+         "icon": "mdi:message-check-outline"},
+        {"name": "AnySMS", "message": f"Failed: SMS 4711 to {RECIPIENT}", "icon": "mdi:message-alert-outline"},
+    ]
 
 
 async def test_unload(hass: HomeAssistant, entry) -> None:
@@ -172,12 +186,21 @@ async def test_activity(hass: HomeAssistant, aioclient_mock, entry) -> None:
 
     events = async_capture_events(hass, "anysms_sent")
     reply(aioclient_mock)
-    await _send(hass, "ON")
+    context = Context()
+    await hass.services.async_call(
+        "notify", "send_message", {"entity_id": NOTIFY, "message": "ON"}, blocking=True, context=context
+    )
+    await hass.services.async_call(
+        DOMAIN, "send_sms", {"config_entry_id": entry.entry_id, "recipient": RECIPIENT, "message": "ON"},
+        blocking=True, context=context,
+    )
     device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
-    assert [e.data for e in events] == [{
+    assert [e.data for e in events] == 2 * [{
         "config_entry_id": entry.entry_id, "device_id": device.id, "recipient": RECIPIENT,
         "msgid": "4711", "price": "6.5 Cent",
     }]
+    # entity and action both pass on the caller, the activity log shows it as the cause
+    assert [e.context for e in events] == [context, context]
     described = {}
     logbook.async_describe_events(hass, lambda domain, event, fn: described.update({event: fn}))
-    assert described["anysms_sent"](events[0])["message"] == f"sent SMS 4711 to {RECIPIENT} (6.5 Cent)"
+    assert described["anysms_sent"](events[0])["message"] == f"Sent: SMS 4711 to {RECIPIENT} (6.5 Cent)"

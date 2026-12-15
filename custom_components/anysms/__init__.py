@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 import logging
 from typing import Any
@@ -15,7 +15,7 @@ from homeassistant.components import webhook
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY, CONF_CLIENT_ID, Platform
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.core import Context, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     HomeAssistantError,
@@ -62,6 +62,8 @@ class AnySmsData:
     """Runtime data of an account entry."""
 
     coordinator: DataUpdateCoordinator[float]
+    # msgid -> context of the send, so the status report shows the same cause in the activity log
+    contexts: dict[str, Context] = field(default_factory=dict)
 
 
 type AnySmsConfigEntry = ConfigEntry[AnySmsData]
@@ -92,6 +94,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return await async_send_sms(
             hass, entry, recipient, call.data["message"],
             call.data.get(CONF_SENDER), call.data.get(CONF_GATEWAY), call.data.get(CONF_STATUS_REPORT),
+            call.context,
         )
 
     hass.services.async_register(
@@ -174,6 +177,8 @@ async def _async_handle_status(
             "text": str(data.get("not", ""))[:200],
             "test": data.get("test") == "1",
         },
+        # get, not pop: a report can come twice (buffered, then delivered)
+        context=entry.runtime_data.contexts.get(msgid),
     )
     return web.Response()
 
@@ -186,6 +191,7 @@ async def async_send_sms(
     sender: str | None = None,
     gateway: int | None = None,
     status_report: bool | None = None,
+    context: Context | None = None,
 ) -> dict[str, Any]:
     """Send one SMS with the account of entry; options give the defaults."""
     # plain text goes out as ISO-8859-15 (API doc), so it must fit both that and GSM 03.38
@@ -215,7 +221,8 @@ async def async_send_sms(
         "long": int(length > 160),
     }
     # all selectable gateways (20, 28, 29) offer status reports (AnySMS customer area, 12/2026)
-    if entry.options.get(CONF_STATUS_REPORT) if status_report is None else status_report:
+    report = entry.options.get(CONF_STATUS_REPORT) if status_report is None else status_report
+    if report:
         params["notify"] = 1
     try:
         result = await async_send(async_get_clientsession(hass), params)
@@ -234,5 +241,12 @@ async def async_send_sms(
         EVENT_SENT,
         {"config_entry_id": entry.entry_id, "device_id": _account_device_id(hass, entry), "recipient": recipient,
          "msgid": response["msgid"], "price": response["price"]},
+        context=context,
     )
+    if report and context:
+        contexts = entry.runtime_data.contexts
+        contexts[response["msgid"]] = context
+        # shortcut: keeps the last 100 sends in memory and loses them on restart or reload; reports come within minutes
+        if len(contexts) > 100:
+            del contexts[next(iter(contexts))]
     return response
