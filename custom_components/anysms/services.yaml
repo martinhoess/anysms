@@ -1,0 +1,24 @@
+send_sms:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: anysms
+    recipient:
+      required: true
+      example: "0049176123456789"
+      selector:
+        text:
+    message:
+      required: true
+      selector:
+        text:
+          multiline: true
+    sender:
+      selector:
+        text:
+    gateway:
+      selector:
+        select:
+          options: ["20", "28", "29"]

@@ -1,0 +1,14 @@
+{
+  "entity": {
+    "sensor": {
+      "balance": {
+        "default": "mdi:cash"
+      }
+    }
+  },
+  "services": {
+    "send_sms": {
+      "service": "mdi:message-text"
+    }
+  }
+}

@@ -1,71 +1,91 @@
-"""AnySMS notify entity."""
+"""AnySMS notify entities, one per recipient subentry; YAML import."""
 
 from __future__ import annotations
 
-from homeassistant.components.notify import NotifyEntity
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_CLIENT_ID, CONF_PASSWORD
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+import voluptuous as vol
+
+from homeassistant.components.notify import PLATFORM_SCHEMA, NotifyEntity
+from homeassistant.config_entries import SOURCE_IMPORT, ConfigSubentry
+from homeassistant.const import CONF_API_KEY, CONF_CLIENT_ID, CONF_CODE, CONF_NAME
+from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue
+from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 
-from .api import (
-    CONF_GATEWAY,
-    CONF_RECIPIENT,
-    CONF_SENDER,
-    DOMAIN,
-    AnySmsError,
-    async_send,
+from . import AnySmsConfigEntry, async_send_sms
+from .api import CONF_RECIPIENT, CONF_SENDER, DOMAIN
+
+# old YAML platform of 0.0.x, only read to import it
+PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
+    {
+        vol.Required(CONF_CLIENT_ID): cv.positive_int,
+        vol.Required(CONF_API_KEY): cv.string,
+        vol.Optional(CONF_CODE, default=20): vol.All(vol.Coerce(int), vol.In([20, 28, 29])),
+        vol.Required(CONF_RECIPIENT): cv.string,
+        vol.Required(CONF_SENDER): cv.string,
+    }
 )
+
+
+async def async_get_service(
+    hass: HomeAssistant, config: ConfigType, discovery_info: DiscoveryInfoType | None = None
+) -> None:
+    """Import `notify: - platform: anysms` into a config entry; no legacy service any more."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_IMPORT}, data=dict(config)
+    )
+    ok = result["type"] is FlowResultType.CREATE_ENTRY or result.get("reason") == "already_configured"
+    async_create_issue(
+        hass,
+        HOMEASSISTANT_DOMAIN if ok else DOMAIN,
+        f"deprecated_yaml_{DOMAIN}" if ok else f"yaml_import_failed_{config[CONF_CLIENT_ID]}",
+        is_fixable=False,
+        issue_domain=DOMAIN,
+        severity=IssueSeverity.WARNING,
+        translation_key="deprecated_yaml" if ok else "yaml_import_failed",
+        translation_placeholders={
+            "domain": DOMAIN,
+            "integration_title": "AnySMS",
+            "action": f"notify.{config.get(CONF_NAME, DOMAIN)}",
+            "reason": result.get("reason", ""),
+        },
+    )
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: AnySmsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the notify entity."""
-    async_add_entities([AnySmsNotifyEntity(entry)])
+    """One notify entity per recipient."""
+    for subentry in entry.subentries.values():
+        async_add_entities(
+            [AnySmsNotifyEntity(entry, subentry)], config_subentry_id=subentry.subentry_id
+        )
 
 
 class AnySmsNotifyEntity(NotifyEntity):
-    """Sends an SMS to the recipient of the config entry."""
+    """Sends an SMS to the recipient of a subentry."""
 
     _attr_has_entity_name = True
     _attr_name = None
 
-    def __init__(self, entry: ConfigEntry) -> None:
+    def __init__(self, entry: AnySmsConfigEntry, subentry: ConfigSubentry) -> None:
         """Initialize the entity."""
-        self._data = entry.data
-        self._attr_unique_id = entry.entry_id
+        self._entry = entry
+        self._recipient: str = subentry.data[CONF_RECIPIENT]
+        self._attr_unique_id = subentry.subentry_id
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=entry.title,
+            identifiers={(DOMAIN, subentry.subentry_id)},
+            name=subentry.title,
             manufacturer="AnySMS",
             entry_type=DeviceEntryType.SERVICE,
+            via_device=(DOMAIN, entry.entry_id),
         )
 
     async def async_send_message(self, message: str, title: str | None = None) -> None:
-        """Send the message; title is not supported by SMS."""
-        unicode = not message.isascii()
-        params = {
-            "id": self._data[CONF_CLIENT_ID],
-            "pass": self._data[CONF_PASSWORD],
-            "gateway": self._data[CONF_GATEWAY],
-            "absender": self._data[CONF_SENDER],
-            "nummer": self._data[CONF_RECIPIENT],
-            "text": message,
-            # one SMS holds 160 characters, 70 in unicode mode
-            "utf": int(unicode),
-            "long": int(len(message) > (70 if unicode else 160)),
-        }
-        try:
-            await async_send(async_get_clientsession(self.hass), params)
-        except AnySmsError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="send_failed",
-                translation_placeholders={"error": str(err)},
-            ) from err
+        """Send the message; SMS has no title."""
+        await async_send_sms(self.hass, self._entry, self._recipient, message)

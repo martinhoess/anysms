@@ -1,4 +1,4 @@
-"""Sending via notify.send_message."""
+"""Sending: notify entity, anysms.send_sms, status report webhook."""
 
 from __future__ import annotations
 
@@ -6,59 +6,33 @@ import traceback
 
 import aiohttp
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.anysms.api import DOMAIN, SEND_URL
 
-from .conftest import DATA, reply
-
-ENTITY = "notify.00491770000000"
-
-
-@pytest.fixture
-async def entry(hass: HomeAssistant) -> MockConfigEntry:
-    entry = MockConfigEntry(domain=DOMAIN, title=DATA["recipient"], data=DATA)
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    return entry
+from .conftest import NOTIFY, RECIPIENT, SENSOR, WEBHOOK_ID, reply, sends
 
 
 async def _send(hass: HomeAssistant, message: str) -> None:
-    await hass.services.async_call(
-        "notify", "send_message", {"entity_id": ENTITY, "message": message}, blocking=True
-    )
+    await hass.services.async_call("notify", "send_message", {"entity_id": NOTIFY, "message": message}, blocking=True)
 
 
 @pytest.mark.parametrize(
     ("message", "utf", "long"),
-    [
-        ("ON", "0", "0"),
-        ("x" * 160, "0", "0"),
-        ("x" * 161, "0", "1"),
-        ("ä" * 70, "1", "0"),
-        ("ä" * 71, "1", "1"),
-    ],
+    [("ON", "0", "0"), ("x" * 160, "0", "0"), ("x" * 161, "0", "1"), ("ä" * 70, "1", "0"), ("ä" * 71, "1", "1")],
 )
 async def test_send(hass: HomeAssistant, aioclient_mock, entry, message, utf, long) -> None:
-    """Parameters per API doc; long only beyond one SMS."""
+    """Parameters per API doc; long only beyond one SMS; balance from the answer."""
     reply(aioclient_mock)
     await _send(hass, message)
-    query = aioclient_mock.mock_calls[0][1].query
-    assert dict(query) == {
-        "id": "100000",
-        "pass": "secret",
-        "gateway": "20",
-        "absender": "HomeAssist",
-        "nummer": "00491770000000",
-        "text": message,
-        "utf": utf,
-        "long": long,
-    }
-    assert hass.states.get(ENTITY).state not in (None, "unknown")
+    assert sends(aioclient_mock) == [{
+        "id": "100000", "pass": "secret", "gateway": "20", "absender": "HomeAssist",
+        "nummer": RECIPIENT, "text": message, "utf": utf, "long": long,
+    }]
+    assert hass.states.get(SENSOR).state == "10.0"
 
 
 async def test_send_error(hass: HomeAssistant, aioclient_mock, entry) -> None:
@@ -78,9 +52,7 @@ async def test_send_error(hass: HomeAssistant, aioclient_mock, entry) -> None:
         {"status": 500},  # status path only, the mock URL has no query
     ],
 )
-async def test_unreachable_hides_password(
-    hass: HomeAssistant, aioclient_mock, entry, caplog, fail
-) -> None:
+async def test_unreachable_hides_key(hass: HomeAssistant, aioclient_mock, entry, caplog, fail) -> None:
     """Network errors carry the URL with pass=…; it must not reach traceback or log."""
     aioclient_mock.clear_requests()
     aioclient_mock.get(SEND_URL, **fail)
@@ -90,6 +62,50 @@ async def test_unreachable_hides_password(
     assert "secret" not in caplog.text
 
 
+async def test_service_any_number(hass: HomeAssistant, aioclient_mock, entry) -> None:
+    """anysms.send_sms: any number, sender/gateway override, response."""
+    reply(aioclient_mock)
+    response = await hass.services.async_call(
+        DOMAIN, "send_sms",
+        {"config_entry_id": entry.entry_id, "recipient": "+43 660 1234567", "message": "Hallo",
+         "sender": "Auto", "gateway": "28"},
+        blocking=True, return_response=True,
+    )
+    assert response == {"msgid": "4711", "price": "6.5 Cent", "balance": 10.0}
+    query = sends(aioclient_mock)[0]
+    assert (query["nummer"], query["absender"], query["gateway"]) == ("00436601234567", "Auto", "28")
+    assert "notify" not in query
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "send_sms", {"config_entry_id": entry.entry_id, "recipient": "123", "message": "x"}, blocking=True
+        )
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "send_sms", {"config_entry_id": "nope", "recipient": RECIPIENT, "message": "x"}, blocking=True
+        )
+
+
+async def test_status_report(hass: HomeAssistant, aioclient_mock, hass_client_no_auth, entry) -> None:
+    """With status report on: notify=1 and the webhook turns reports into events."""
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "status_report": True})
+    await hass.async_block_till_done()
+    reply(aioclient_mock)
+    await _send(hass, "ON")
+    assert sends(aioclient_mock)[0]["notify"] == "1"
+
+    events = async_capture_events(hass, "anysms_status")
+    client = await hass_client_no_auth()
+    for status in ("1", "0"):
+        resp = await client.get(f"/api/webhook/{WEBHOOK_ID}", params={"msgid": "4711", "not": "x", "status": status, "time": "202612151200"})
+        assert resp.status == 200
+    resp = await client.get(f"/api/webhook/{WEBHOOK_ID}", params={"msgid": "../x"})
+    assert resp.status == 400
+    await hass.async_block_till_done()
+    assert [(e.data["status"], e.data["recipient"]) for e in events] == [("buffered", RECIPIENT), ("delivered", RECIPIENT)]
+    assert not entry.runtime_data.pending
+
+
 async def test_unload(hass: HomeAssistant, entry) -> None:
     assert await hass.config_entries.async_unload(entry.entry_id)
-    assert hass.states.get(ENTITY).state == "unavailable"
+    assert hass.states.get(NOTIFY).state == "unavailable"

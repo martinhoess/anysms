@@ -3,35 +3,155 @@
     "step": {
       "user": {
         "title": "AnySMS",
-        "description": "Account of the AnySMS HTTP gateway and the recipient of this entry. Add one entry per recipient.",
+        "description": "AnySMS account. The account is checked with the gateway's test mode, nothing is sent. Add recipients afterwards.",
         "data": {
           "client_id": "Customer number",
-          "password": "Gateway password",
-          "gateway": "Gateway",
-          "sender": "Sender",
-          "recipient": "Recipient"
+          "api_key": "API key",
+          "gateway": "Default gateway",
+          "sender": "Default sender"
         },
         "data_description": {
+          "api_key": "API key from the AnySMS customer area (Zugangsdaten), not the login password.",
           "gateway": "SMS route, see the price list on any-sms.info.",
-          "sender": "Up to 16 digits or 11 characters.",
-          "recipient": "Mobile number in international format, e.g. +49176… or 0049176…"
+          "sender": "Up to 16 digits or 11 characters."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New API key",
+        "description": "The gateway rejected the API key of customer number {client_id}.",
+        "data": {
+          "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "API key from the AnySMS customer area (Zugangsdaten), not the login password."
         }
       }
     },
     "error": {
-      "invalid_auth": "Wrong customer number or gateway password.",
+      "invalid_auth": "Wrong customer number or API key.",
+      "invalid_ip": "The gateway does not accept requests from this IP address.",
+      "cannot_connect": "Gateway not reachable or unexpected answer.",
+      "invalid_sender": "Sender: up to 16 digits or 11 characters."
+    },
+    "abort": {
+      "already_configured": "This AnySMS account is already set up.",
+      "reauth_successful": "API key updated.",
+      "invalid_auth": "Wrong customer number or API key.",
       "invalid_ip": "The gateway does not accept requests from this IP address.",
       "cannot_connect": "Gateway not reachable or unexpected answer.",
       "invalid_sender": "Sender: up to 16 digits or 11 characters.",
       "invalid_recipient": "Number in international format: 00 or +, country code, number."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "AnySMS options",
+        "description": "Status reports need gateway 10, 11, 20, 21, 28 or 30 and an address reachable from the internet (e.g. Home Assistant Cloud). In the AnySMS customer area under \"Einstellung Ihres Servers\" enter {scheme}://{domain} port {port}, and under \"Notify: Weiterleitung des Statusberichts\" the script {path}. Each report fires the event anysms_status.",
+        "data": {
+          "gateway": "Default gateway",
+          "sender": "Default sender",
+          "status_report": "Request status report"
+        },
+        "data_description": {
+          "gateway": "SMS route, see the price list on any-sms.info.",
+          "sender": "Up to 16 digits or 11 characters.",
+          "status_report": "Sends every SMS with notify=1."
+        }
+      }
     },
-    "abort": {
-      "already_configured": "This recipient is already set up for this account."
+    "error": {
+      "invalid_sender": "Sender: up to 16 digits or 11 characters."
+    }
+  },
+  "config_subentries": {
+    "recipient": {
+      "entry_type": "Recipient",
+      "initiate_flow": {
+        "user": "Add recipient"
+      },
+      "step": {
+        "user": {
+          "title": "Add recipient",
+          "description": "Fixed recipient with its own notify entity. For other numbers use the action anysms.send_sms.",
+          "data": {
+            "name": "Name",
+            "recipient": "Number"
+          },
+          "data_description": {
+            "recipient": "Mobile number in international format, e.g. +49176… or 0049176…"
+          }
+        },
+        "reconfigure": {
+          "title": "Change recipient",
+          "data": {
+            "name": "Name",
+            "recipient": "Number"
+          },
+          "data_description": {
+            "recipient": "Mobile number in international format, e.g. +49176… or 0049176…"
+          }
+        }
+      },
+      "error": {
+        "invalid_recipient": "Number in international format: 00 or +, country code, number.",
+        "already_configured": "This number is already a recipient."
+      },
+      "abort": {
+        "reconfigure_successful": "Recipient changed."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Balance"
+      }
     }
   },
   "exceptions": {
     "send_failed": {
       "message": "SMS not sent: {error}"
+    },
+    "entry_not_loaded": {
+      "message": "AnySMS account not found or not loaded."
+    },
+    "invalid_recipient": {
+      "message": "Number in international format: 00 or +, country code, number."
+    }
+  },
+  "services": {
+    "send_sms": {
+      "name": "Send SMS",
+      "description": "Sends an SMS to any number. Returns msgid, price and balance.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "AnySMS account to send with."
+        },
+        "recipient": {
+          "name": "Recipient",
+          "description": "Mobile number in international format, e.g. +49176… or 0049176…"
+        },
+        "message": {
+          "name": "Message",
+          "description": "Over 160 characters (70 with non-ASCII characters) it is sent as concatenated SMS."
+        },
+        "sender": {
+          "name": "Sender",
+          "description": "Default: sender of the account."
+        },
+        "gateway": {
+          "name": "Gateway",
+          "description": "Default: gateway of the account."
+        }
+      }
+    }
+  },
+  "issues": {
+    "yaml_import_failed": {
+      "title": "AnySMS YAML could not be imported",
+      "description": "The YAML configuration of {action} was not imported ({reason}). Remove it from configuration.yaml and add AnySMS under Settings → Devices & services."
     }
   }
 }

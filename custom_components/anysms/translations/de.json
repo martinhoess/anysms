@@ -3,35 +3,155 @@
     "step": {
       "user": {
         "title": "AnySMS",
-        "description": "Zugang zum AnySMS-HTTP-Gateway und der Empfänger dieses Eintrags. Je Empfänger ein Eintrag.",
+        "description": "AnySMS-Zugang. Geprüft wird er mit dem Testmodus des Gateways, dabei geht nichts raus. Empfänger fügst du danach hinzu.",
         "data": {
           "client_id": "Kundennummer",
-          "password": "Gateway-Passwort",
-          "gateway": "Gateway",
-          "sender": "Absender",
-          "recipient": "Empfänger"
+          "api_key": "API-Key",
+          "gateway": "Standard-Gateway",
+          "sender": "Standard-Absender"
         },
         "data_description": {
+          "api_key": "API-Key aus dem AnySMS-Kundenbereich (Zugangsdaten), nicht das Login-Passwort.",
           "gateway": "SMS-Route, siehe Preisliste auf any-sms.info.",
-          "sender": "Höchstens 16 Ziffern oder 11 Zeichen.",
-          "recipient": "Handynummer im internationalen Format, z. B. +49176… oder 0049176…"
+          "sender": "Höchstens 16 Ziffern oder 11 Zeichen."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neuer API-Key",
+        "description": "Das Gateway hat den API-Key der Kundennummer {client_id} abgelehnt.",
+        "data": {
+          "api_key": "API-Key"
+        },
+        "data_description": {
+          "api_key": "API-Key aus dem AnySMS-Kundenbereich (Zugangsdaten), nicht das Login-Passwort."
         }
       }
     },
     "error": {
-      "invalid_auth": "Kundennummer oder Gateway-Passwort falsch.",
+      "invalid_auth": "Kundennummer oder API-Key falsch.",
+      "invalid_ip": "Das Gateway nimmt von dieser IP-Adresse nichts an.",
+      "cannot_connect": "Gateway nicht erreichbar oder unerwartete Antwort.",
+      "invalid_sender": "Absender: höchstens 16 Ziffern oder 11 Zeichen."
+    },
+    "abort": {
+      "already_configured": "Dieser AnySMS-Zugang ist schon eingerichtet.",
+      "reauth_successful": "API-Key aktualisiert.",
+      "invalid_auth": "Kundennummer oder API-Key falsch.",
       "invalid_ip": "Das Gateway nimmt von dieser IP-Adresse nichts an.",
       "cannot_connect": "Gateway nicht erreichbar oder unerwartete Antwort.",
       "invalid_sender": "Absender: höchstens 16 Ziffern oder 11 Zeichen.",
       "invalid_recipient": "Nummer im internationalen Format: 00 oder +, Ländervorwahl, Nummer."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "AnySMS-Optionen",
+        "description": "Statusberichte gibt es nur bei Gateway 10, 11, 20, 21, 28 oder 30 und brauchen eine Adresse, die aus dem Internet erreichbar ist (z. B. Home Assistant Cloud). Im AnySMS-Kundenbereich unter „Einstellung Ihres Servers“ {scheme}://{domain} mit Port {port} eintragen, unter „Notify: Weiterleitung des Statusberichts“ das Script {path}. Jeder Bericht löst das Ereignis anysms_status aus.",
+        "data": {
+          "gateway": "Standard-Gateway",
+          "sender": "Standard-Absender",
+          "status_report": "Statusbericht anfordern"
+        },
+        "data_description": {
+          "gateway": "SMS-Route, siehe Preisliste auf any-sms.info.",
+          "sender": "Höchstens 16 Ziffern oder 11 Zeichen.",
+          "status_report": "Jede SMS geht mit notify=1 raus."
+        }
+      }
     },
-    "abort": {
-      "already_configured": "Dieser Empfänger ist für diesen Zugang schon eingerichtet."
+    "error": {
+      "invalid_sender": "Absender: höchstens 16 Ziffern oder 11 Zeichen."
+    }
+  },
+  "config_subentries": {
+    "recipient": {
+      "entry_type": "Empfänger",
+      "initiate_flow": {
+        "user": "Empfänger hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "Empfänger hinzufügen",
+          "description": "Fester Empfänger mit eigener Notify-Entität. Für andere Nummern gibt es die Aktion anysms.send_sms.",
+          "data": {
+            "name": "Name",
+            "recipient": "Nummer"
+          },
+          "data_description": {
+            "recipient": "Handynummer im internationalen Format, z. B. +49176… oder 0049176…"
+          }
+        },
+        "reconfigure": {
+          "title": "Empfänger ändern",
+          "data": {
+            "name": "Name",
+            "recipient": "Nummer"
+          },
+          "data_description": {
+            "recipient": "Handynummer im internationalen Format, z. B. +49176… oder 0049176…"
+          }
+        }
+      },
+      "error": {
+        "invalid_recipient": "Nummer im internationalen Format: 00 oder +, Ländervorwahl, Nummer.",
+        "already_configured": "Diese Nummer ist schon Empfänger."
+      },
+      "abort": {
+        "reconfigure_successful": "Empfänger geändert."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Guthaben"
+      }
     }
   },
   "exceptions": {
     "send_failed": {
       "message": "SMS nicht gesendet: {error}"
+    },
+    "entry_not_loaded": {
+      "message": "AnySMS-Zugang nicht gefunden oder nicht geladen."
+    },
+    "invalid_recipient": {
+      "message": "Nummer im internationalen Format: 00 oder +, Ländervorwahl, Nummer."
+    }
+  },
+  "services": {
+    "send_sms": {
+      "name": "SMS senden",
+      "description": "Schickt eine SMS an eine beliebige Nummer. Liefert msgid, Preis und Guthaben zurück.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Zugang",
+          "description": "AnySMS-Zugang, über den gesendet wird."
+        },
+        "recipient": {
+          "name": "Empfänger",
+          "description": "Handynummer im internationalen Format, z. B. +49176… oder 0049176…"
+        },
+        "message": {
+          "name": "Nachricht",
+          "description": "Über 160 Zeichen (70 bei Nicht-ASCII-Zeichen) geht sie als verkettete SMS raus."
+        },
+        "sender": {
+          "name": "Absender",
+          "description": "Standard: Absender des Zugangs."
+        },
+        "gateway": {
+          "name": "Gateway",
+          "description": "Standard: Gateway des Zugangs."
+        }
+      }
+    }
+  },
+  "issues": {
+    "yaml_import_failed": {
+      "title": "AnySMS-YAML ließ sich nicht übernehmen",
+      "description": "Die YAML-Konfiguration von {action} wurde nicht übernommen ({reason}). Entferne sie aus der configuration.yaml und richte AnySMS unter Einstellungen → Geräte & Dienste ein."
     }
   }
 }
