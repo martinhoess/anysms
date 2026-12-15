@@ -14,7 +14,7 @@
         "data_description": {
           "gateway": "SMS route, see the price list on any-sms.info.",
           "sender": "Up to 16 digits or 11 characters.",
-          "recipient": "Mobile number in international format, e.g. 0049176…"
+          "recipient": "Mobile number in international format, e.g. +49176… or 0049176…"
         }
       }
     },
@@ -22,7 +22,8 @@
       "invalid_auth": "Wrong customer number or gateway password.",
       "invalid_ip": "The gateway does not accept requests from this IP address.",
       "cannot_connect": "Gateway not reachable or unexpected answer.",
-      "invalid_sender": "Sender: up to 16 digits or 11 characters."
+      "invalid_sender": "Sender: up to 16 digits or 11 characters.",
+      "invalid_recipient": "Number in international format: 00 or +, country code, number."
     },
     "abort": {
       "already_configured": "This recipient is already set up for this account."

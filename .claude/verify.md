@@ -1,9 +1,9 @@
 # anysms — Verify-Kontrakt
 
-Diese Datei sagt Prüf-Agents (`mother`, `jones`, `ash`), was in diesem Repo gilt.
+Diese Datei sagt Prüf-Agents, was in diesem Repo gilt.
 Was hier nicht steht, wird nicht geraten. Öffentliches Repo: keine echten Zugangsdaten oder Nummern.
 
-## Prüfen (führt `mother` aus)
+## Prüfen
 
 ```bash
 uv run -q --python 3.14 --no-project --with-requirements requirements_test.txt python -m pytest -q -p no:cacheprovider
@@ -13,7 +13,7 @@ uv run -q --python 3.14 --no-project --with-requirements requirements_test.txt p
   Home Assistant `2026.9.4` mit, dieselbe Version wie `hacs.json` → `homeassistant`.
   Ändert sich die Mindestversion, ziehen beide im selben Commit mit.
 - Die Tests mocken das Gateway (`aioclient_mock`), es geht nie eine echte SMS raus.
-- Stand 2026-12-15: 12 grün.
+- Stand 2026-12-15: 20 grün.
 - `hassfest` lokal (Beleg 2026-12-15: „Invalid integrations: 0“), Core-Skripte im Tag der Mindestversion:
 
   ```bash
@@ -25,7 +25,7 @@ uv run -q --python 3.14 --no-project --with-requirements requirements_test.txt p
 
 - GitHub Actions (`.github/workflows/validate.yml`): hassfest, HACS-Prüfung, pytest.
 
-## Deploy (liest `jones`, führt niemand automatisch aus)
+## Deploy (führt niemand automatisch aus)
 
 - Version: `custom_components/anysms/manifest.json` → `version`; vor jedem Ausrollen hochzählen.
 - Ab 0.1.0 gibt es keine YAML-Plattform mehr: Eine Instanz mit `notify: - platform: anysms` und
@@ -34,4 +34,4 @@ uv run -q --python 3.14 --no-project --with-requirements requirements_test.txt p
   kopieren, HA neu starten, Integration in der Oberfläche hinzufügen.
 - Beleg, dass der Stand läuft: jeder anysms-Eintrag im Zustand `loaded` (Config-Entries-API) und
   `/config/custom_components/anysms/manifest.json` mit der erwarteten `version`.
-- Ein echter Versand kostet Geld und schaltet beim Empfänger etwas: nur mit Martins Freigabe.
+- Ein echter Versand kostet Geld und schaltet beim Empfänger etwas: nur mit Freigabe des Maintainers.

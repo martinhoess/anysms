@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import traceback
+
+import aiohttp
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.anysms.api import DOMAIN
+from custom_components.anysms.api import DOMAIN, SEND_URL
 
 from .conftest import DATA, reply
 
@@ -64,6 +67,27 @@ async def test_send_error(hass: HomeAssistant, aioclient_mock, entry) -> None:
     with pytest.raises(HomeAssistantError) as exc:
         await _send(hass, "ON")
     assert "err:-3" in str(exc.value.translation_placeholders)
+
+
+@pytest.mark.parametrize(
+    "fail",
+    [
+        # aiohttp puts the request URL, query included, into its error text
+        {"exc": aiohttp.ClientError(f"{SEND_URL}?id=100000&pass=secret")},
+        {"exc": TimeoutError("pass=secret")},
+        {"status": 500},
+    ],
+)
+async def test_unreachable_hides_password(
+    hass: HomeAssistant, aioclient_mock, entry, caplog, fail
+) -> None:
+    """Network errors carry the URL with pass=…; it must not reach traceback or log."""
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(SEND_URL, **fail)
+    with pytest.raises(HomeAssistantError) as exc:
+        await _send(hass, "ON")
+    assert "secret" not in "".join(traceback.format_exception(exc.value))
+    assert "secret" not in caplog.text
 
 
 async def test_unload(hass: HomeAssistant, entry) -> None:

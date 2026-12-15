@@ -51,14 +51,19 @@ class AnySmsConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask for account, sender and recipient; check the account with test=1."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            # gateway wants 0049…; its test mode accepts any number, so check here
+            recipient = re.sub(r"[\s/-]", "", user_input[CONF_RECIPIENT])
+            user_input[CONF_RECIPIENT] = re.sub(r"^\+", "00", recipient)
             await self.async_set_unique_id(
                 f"{user_input[CONF_CLIENT_ID]}_{user_input[CONF_RECIPIENT]}"
             )
             self._abort_if_unique_id_configured()
             # API: max. 16 digits or 11 characters
+            if not re.fullmatch(r"00\d{4,15}", user_input[CONF_RECIPIENT]):
+                errors[CONF_RECIPIENT] = "invalid_recipient"
             if not re.fullmatch(r"\d{1,16}|.{1,11}", user_input[CONF_SENDER]):
                 errors[CONF_SENDER] = "invalid_sender"
-            else:
+            if not errors:
                 try:
                     await async_send(
                         async_get_clientsession(self.hass),
