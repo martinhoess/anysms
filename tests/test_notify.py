@@ -110,6 +110,11 @@ async def test_service_any_number(hass: HomeAssistant, aioclient_mock, entry) ->
             blocking=True,
         )
     assert len(sends(aioclient_mock)) == 1
+    await hass.services.async_call(
+        DOMAIN, "send_sms", {"config_entry_id": entry.entry_id, "recipient": RECIPIENT, "message": "x", "sender": ""},
+        blocking=True,
+    )
+    assert sends(aioclient_mock)[1]["absender"] == "HomeAssist"
 
 
 @pytest.mark.parametrize(("option", "field", "notify"), [(False, True, "1"), (True, False, None), (True, None, "1")])

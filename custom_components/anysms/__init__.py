@@ -86,7 +86,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         recipient = normalize_recipient(call.data[CONF_RECIPIENT])
         if recipient is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_recipient")
-        if CONF_SENDER in call.data and not valid_sender(call.data[CONF_SENDER]):
+        # empty sender (e.g. a template rendering empty) falls back to the account default
+        if call.data.get(CONF_SENDER) and not valid_sender(call.data[CONF_SENDER]):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_sender")
         return await async_send_sms(
             hass, entry, recipient, call.data["message"],
