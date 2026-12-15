@@ -96,15 +96,22 @@ async def test_status_report(hass: HomeAssistant, aioclient_mock, hass_client_no
 
     events = async_capture_events(hass, "anysms_status")
     client = await hass_client_no_auth()
-    resp = await client.get(f"/api/webhook/{WEBHOOK_ID}", params={"msgid": "4711", "not": "x", "status": "1", "time": "202612151200"})
+    # as sent by the AnySMS test call (ISO-8859-1, %FC = ü)
+    resp = await client.get(
+        f"/api/webhook/{WEBHOOK_ID}?msgid=123456&nummer=0049151123456&time=1797350364"
+        "&not=Die+SMS+wurde+erfolgreich+%FCbermittelt.&status=0&test=1"
+    )
     assert resp.status == 200
-    resp = await client.post(f"/api/webhook/{WEBHOOK_ID}", data={"msgid": "4711", "status": "0", "time": "202612151201"})
+    resp = await client.post(f"/api/webhook/{WEBHOOK_ID}", data={"msgid": "4711", "nummer": RECIPIENT, "status": "2", "time": "1"})
     assert resp.status == 200
     resp = await client.get(f"/api/webhook/{WEBHOOK_ID}", params={"msgid": "../x"})
     assert resp.status == 400
     await hass.async_block_till_done()
-    assert [(e.data["status"], e.data["recipient"]) for e in events] == [("buffered", RECIPIENT), ("delivered", RECIPIENT)]
-    assert not entry.runtime_data.pending
+    assert [{k: e.data[k] for k in ("msgid", "recipient", "status", "text", "test")} for e in events] == [
+        {"msgid": "123456", "recipient": "0049151123456", "status": "delivered",
+         "text": "Die SMS wurde erfolgreich übermittelt.", "test": True},
+        {"msgid": "4711", "recipient": RECIPIENT, "status": "failed", "text": "", "test": False},
+    ]
 
 
 async def test_unload(hass: HomeAssistant, entry) -> None:

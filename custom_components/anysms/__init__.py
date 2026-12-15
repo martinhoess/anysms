@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import timedelta
 import logging
 from typing import Any
+from urllib.parse import parse_qsl
 
 from aiohttp import web
 import voluptuous as vol
@@ -57,8 +58,6 @@ class AnySmsData:
     """Runtime data of an account entry."""
 
     coordinator: DataUpdateCoordinator[float]
-    # msgid -> recipient of SMS sent with status report, for the event
-    pending: dict[str, str] = field(default_factory=dict)
 
 
 type AnySmsConfigEntry = ConfigEntry[AnySmsData]
@@ -139,8 +138,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> N
 async def _async_handle_status(
     hass: HomeAssistant, webhook_id: str, request: web.Request
 ) -> web.Response:
-    """Status report from AnySMS: msgid, not, status, time."""
-    data: dict[str, Any] = dict(request.query)
+    """Status report from AnySMS: msgid, nummer, status, time, not (text), test."""
+    # AnySMS encodes in ISO-8859-1 (not=…%FCbermittelt)
+    data: dict[str, Any] = dict(parse_qsl(request.query_string, encoding="latin-1"))
     if request.method == "POST":
         data.update(await request.post())
     entry = next(
@@ -151,16 +151,17 @@ async def _async_handle_status(
     if entry is None or not msgid.isalnum() or len(msgid) > 64:
         return web.Response(status=400)
     status = str(data.get("status", ""))
-    pending = entry.runtime_data.pending
-    recipient = pending.get(msgid) if status == "1" else pending.pop(msgid, None)
+    number = str(data.get("nummer", ""))
     hass.bus.async_fire(
         EVENT_STATUS,
         {
             "config_entry_id": entry.entry_id,
             "msgid": msgid,
-            "recipient": recipient,
+            "recipient": number if number.isdigit() and len(number) <= 20 else None,
             "status": STATUS.get(status, status[:16]),
             "time": str(data.get("time", ""))[:32],
+            "text": str(data.get("not", ""))[:200],
+            "test": data.get("test") == "1",
         },
     )
     return web.Response()
@@ -203,9 +204,4 @@ async def async_send_sms(
     if (balance := balance_from_send(result)) is not None:
         entry.runtime_data.coordinator.async_set_updated_data(balance)
     msgid = result.get("MSGID", "").strip()
-    if msgid and "notify" in params:
-        pending = entry.runtime_data.pending
-        pending[msgid] = recipient
-        if len(pending) > 100:  # reports that never came
-            del pending[next(iter(pending))]
     return {"msgid": msgid, "price": result.get("Preis", "").strip(), "balance": balance}

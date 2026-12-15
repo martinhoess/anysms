@@ -77,7 +77,7 @@ AnySMS has no API to set the URL, so this is a one-time manual step in the AnySM
 
 1. In Home Assistant open the AnySMS entry → **Configure**. The dialog shows scheme, domain, port and
    script path for your installation. Tick **Request status report** and save.
-2. AnySMS customer area → **Einstellung Ihres Servers**: choose `https`, enter the domain without path
+2. AnySMS customer area → **Einstellung Ihres Servers**: choose `https` (not `http`: port 443 only speaks HTTPS), enter the domain without path
    (e.g. `abc123.ui.nabu.casa`) and port `443`, **Serverdaten speichern**.
 3. Same page → **Notify: Weiterleitung des Statusberichts** → *Script-Details*: enter the path shown in
    step 1, `api/webhook/<id>` (no leading `/`), **Notifydaten speichern**.
@@ -89,9 +89,11 @@ Every report fires the event `anysms_status`:
 | Field | Value |
 | :---- | :---- |
 | `msgid` | message id, also returned by `anysms.send_sms` |
-| `recipient` | number, if the SMS was sent since the last restart |
+| `recipient` | number the SMS went to |
 | `status` | `delivered`, `buffered` or `failed` |
-| `time` | time reported by the gateway |
+| `time` | time reported by the gateway (Unix time) |
+| `text` | status text of the gateway |
+| `test` | `true` for the test call from the customer area |
 
 The webhook id works like a password: whoever knows it can fire fake `anysms_status` events, nothing else.
 
