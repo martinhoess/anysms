@@ -1,66 +1,47 @@
-[AnySMS Component](https://github.com/martinhoess/anysms) for Home Assistant
- 
-### ❗❗❗ ❗❗❗ ❗❗❗ ❗❗❗ ❗❗❗ ❗❗❗ ❗❗❗ 
-# Work in progress
-### ❗❗❗ ❗❗❗ ❗❗❗ ❗❗❗ ❗❗❗ ❗❗❗ ❗❗❗ 
+# AnySMS for Home Assistant
 
-# What This Is:
-This is a custom [Homeassistant](https://home-assistant.io) component for the [AnySMS HTTP gateway](https://www.any-sms.info/).
+Custom integration for the [AnySMS HTTP gateway](https://www.any-sms.info/). It sends a
+notification as an SMS ([API description](https://www.any-sms.biz/docs/any_sms_gateway.pdf)).
 
-# What It Does:
-It sends a notification as a SMS via the AnySMS HTTP gateway (https://www.any-sms.biz/docs/any_sms_gateway.pdf):
+## Requirements
 
-# Requirements
+An [AnySMS account](https://www.any-sms.info/anmelden.php) with credit and the gateway password.
 
-This component needs a valid [Any-sms account](https://www.any-sms.info/anmelden.php) and sufficient credit balance
+## Installation
 
-# Installation
+HACS: add this repository as a custom repository (category integration), install, restart Home Assistant.
+Manually: copy `custom_components/anysms` into your `custom_components` folder and restart.
 
-Place the anysms folder inside your custom_components folder (create if it not exists)
+## Setup
 
+Settings → Devices & services → Add integration → AnySMS. One entry per recipient.
 
-# Configuration
+| Field | Description |
+| :---- | :---------- |
+| Customer number | your AnySMS customer id |
+| Gateway password | password of the HTTP gateway |
+| Gateway | SMS route 20, 28 or 29 (see the AnySMS price list) |
+| Sender | up to 16 digits or 11 characters |
+| Recipient | mobile number in international format, e.g. `0049176…` |
 
-```
-- notify:
-  - platform: anysms
-    name: anysms
-    client_id: 000000
-    api_key: abc
-    code: 20
-    sender: 0176123456789
-    recipient: 0049176987654321
-```
+The account is checked with the gateway's test mode, nothing is sent.
 
-# Usage
+## Usage
 
-Same as any other home assistant notify component
+Each entry creates a notify entity:
 
-```
-service: notify.anysms
+```yaml
+action: notify.send_message
+target:
+  entity_id: notify.00491760000000
 data:
-    message: Hello world
+  message: Hello world
 ```
 
-| Parameter | Type     | Description                       |
-| :-------- | :------- | :-------------------------------- |
-| `client_id`      | `integer` | **Required** your customer id |
-| `api_key`      | `string` | **Required** your password or api key |
-| `sender`      | `string` | **Required** sender of the sms (16 numbers or 11 characters) |
-| `recipient`      | `string` | **Required** recipient of the sms (international format) |
-| `code`      | `integer` | sms gateway 20 (default), 28, 29 |
+Messages over 160 characters (70 with non-ASCII characters) are sent as concatenated SMS.
+If the gateway refuses a message (no credit, spam block, ...), the action fails with the gateway error code.
 
+## Upgrading from 0.0.x
 
-# ToDo
-* error handling
-* dynamic sender via data 
-* dynamic recipient via data
-* dynamic gateway via code
-* support for multiple recipients
-* setup via UI/flow
-* service to query account credit balance
-* support for receipt confirmation
-* unicode support
-* test long sms
-* support for time offset dispatch
-
+The YAML platform `notify: - platform: anysms` and the action `notify.anysms` are gone.
+Remove the YAML block, add the integration in the UI and switch automations to `notify.send_message`.

@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "AnySMS",
+        "description": "Zugang zum AnySMS-HTTP-Gateway und der Empfänger dieses Eintrags. Je Empfänger ein Eintrag.",
+        "data": {
+          "client_id": "Kundennummer",
+          "password": "Gateway-Passwort",
+          "gateway": "Gateway",
+          "sender": "Absender",
+          "recipient": "Empfänger"
+        },
+        "data_description": {
+          "gateway": "SMS-Route, siehe Preisliste auf any-sms.info.",
+          "sender": "Höchstens 16 Ziffern oder 11 Zeichen.",
+          "recipient": "Handynummer im internationalen Format, z. B. 0049176…"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Kundennummer oder Gateway-Passwort falsch.",
+      "invalid_ip": "Das Gateway nimmt von dieser IP-Adresse nichts an.",
+      "cannot_connect": "Gateway nicht erreichbar oder unerwartete Antwort.",
+      "invalid_sender": "Absender: höchstens 16 Ziffern oder 11 Zeichen."
+    },
+    "abort": {
+      "already_configured": "Dieser Empfänger ist für diesen Zugang schon eingerichtet."
+    }
+  },
+  "exceptions": {
+    "send_failed": {
+      "message": "SMS nicht gesendet: {error}"
+    }
+  }
+}

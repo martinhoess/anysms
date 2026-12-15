@@ -1,8 +1,15 @@
 {
   "domain": "anysms",
   "name": "AnySMS",
+  "codeowners": [
+    "@martinhoess"
+  ],
+  "config_flow": true,
+  "dependencies": [],
   "documentation": "https://github.com/martinhoess/anysms",
-  "codeowners": ["@MarH"],
+  "integration_type": "service",
   "iot_class": "cloud_push",
-  "version": "0.0.2"
+  "issue_tracker": "https://github.com/martinhoess/anysms/issues",
+  "requirements": [],
+  "version": "0.1.0"
 }

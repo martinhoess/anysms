@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "AnySMS",
+        "description": "Account of the AnySMS HTTP gateway and the recipient of this entry. Add one entry per recipient.",
+        "data": {
+          "client_id": "Customer number",
+          "password": "Gateway password",
+          "gateway": "Gateway",
+          "sender": "Sender",
+          "recipient": "Recipient"
+        },
+        "data_description": {
+          "gateway": "SMS route, see the price list on any-sms.info.",
+          "sender": "Up to 16 digits or 11 characters.",
+          "recipient": "Mobile number in international format, e.g. 0049176…"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Wrong customer number or gateway password.",
+      "invalid_ip": "The gateway does not accept requests from this IP address.",
+      "cannot_connect": "Gateway not reachable or unexpected answer.",
+      "invalid_sender": "Sender: up to 16 digits or 11 characters."
+    },
+    "abort": {
+      "already_configured": "This recipient is already set up for this account."
+    }
+  },
+  "exceptions": {
+    "send_failed": {
+      "message": "SMS not sent: {error}"
+    }
+  }
+}

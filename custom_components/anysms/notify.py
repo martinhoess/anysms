@@ -1,120 +1,71 @@
-"""AnySMS platform for notify component."""
+"""AnySMS notify entity."""
+
 from __future__ import annotations
 
-from http import HTTPStatus
-import logging
-from typing import Any
+from homeassistant.components.notify import NotifyEntity
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_CLIENT_ID, CONF_PASSWORD
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-import requests
-import voluptuous as vol
-
-from homeassistant.components.notify import PLATFORM_SCHEMA, BaseNotificationService
-from homeassistant.const import (
-    CONF_CLIENT_ID,
-    CONF_API_KEY,
-    CONF_CODE,
+from .api import (
+    CONF_GATEWAY,
     CONF_RECIPIENT,
     CONF_SENDER,
-    CONTENT_TYPE_TEXT_PLAIN,
-)
-from homeassistant.core import HomeAssistant
-import homeassistant.helpers.config_validation as cv
-from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
-
-_LOGGER = logging.getLogger(__name__)
-
-BASE_API_URL = "https://www.any-sms.biz/gateway/send_sms.php"
-DEFAULT_SENDER = "hass"
-DEFAULT_GATEWAY = 20
-TIMEOUT = 5
-
-ERROR_1 = "Wrong username or password"
-ERROR_2 = "Wrong IP"
-ERROR_3 = "No sufficient credit MAIN account"
-ERROR_4 = "No sufficient credit SUB account"
-ERROR_5 = "SMS could not be accepted / sent"
-ERROR_6 = "Gateway to this network not available"
-ERROR_9 = "SPAM block (Same text to the same number within 3 minutes)"
-ERROR_18 = "Missing price information in the SMS (for advertising premium numbers)"
-
-HEADERS = {"Content-Type": CONTENT_TYPE_TEXT_PLAIN}
-
-PLATFORM_SCHEMA = vol.Schema(
-    vol.All(
-        PLATFORM_SCHEMA.extend(
-            {
-                vol.Required(CONF_CLIENT_ID): cv.positive_int,
-                vol.Required(CONF_API_KEY): cv.string,
-                vol.Optional(CONF_CODE, default=DEFAULT_GATEWAY): vol.In([20, 28, 29]),
-                vol.Required(CONF_RECIPIENT): cv.string,
-                vol.Required(CONF_SENDER, default=DEFAULT_SENDER): cv.string
-            }
-        )
-    )
+    DOMAIN,
+    AnySmsError,
+    async_send,
 )
 
 
-def get_service(
+async def async_setup_entry(
     hass: HomeAssistant,
-    config: ConfigType,
-    discovery_info: DiscoveryInfoType | None = None,
-) -> AnySMSNotificationService | None:
-    """Get the AnySMS notification service."""
-    if not _authenticate(config):
-        _LOGGER.error("You are not authorized to access AnySMS")
-        return None
-    return AnySMSNotificationService(config)
+    entry: ConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up the notify entity."""
+    async_add_entities([AnySmsNotifyEntity(entry)])
 
 
-class AnySMSNotificationService(BaseNotificationService):
-    """Implementation of a notification service for the AnySMS service."""
+class AnySmsNotifyEntity(NotifyEntity):
+    """Sends an SMS to the recipient of the config entry."""
 
-    def __init__(self, config: ConfigType) -> None:
-        """Initialize the service."""
-        self.customerid: int = config[CONF_CLIENT_ID]
-        self.api_key: str = config[CONF_API_KEY]
-        self.gateway: int = config[CONF_CODE]
-        self.sender: str = config[CONF_SENDER]
-        self.recipient: str = config[CONF_RECIPIENT]
+    _attr_has_entity_name = True
+    _attr_name = None
 
-
-    def send_message(self, message: str = "", **kwargs: Any) -> None:
-        """Send a message to a user."""
-        params = {'id': self.customerid, 'pass': self.api_key, 'gateway': self.gateway, 'absender': self.sender, 'nummer': self.recipient}
-
-        utf = not message.isascii()
-
-        if utf: 
-            params['long'] = 1 if len(message) > 160 else 0
-        else:
-            params['long'] = 1 if len(message) > 70 else 0
-
-        params['utf'] = 1 if utf else 0
-        params['text'] = message
-
-        resp = requests.get(
-            BASE_API_URL,
-            params=params,
-            headers=HEADERS,
-            timeout=TIMEOUT,
+    def __init__(self, entry: ConfigEntry) -> None:
+        """Initialize the entity."""
+        self._data = entry.data
+        self._attr_unique_id = entry.entry_id
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=entry.title,
+            manufacturer="AnySMS",
+            entry_type=DeviceEntryType.SERVICE,
         )
-        if resp.status_code == HTTPStatus.OK and "err:0" in resp.text:
-            return
 
-        # ToDo
-        # _LOGGER.error(
-        #     "Error %s : %s (Code %s)", resp.status_code, '', ''
-        # )
-
-
-def _authenticate(config: ConfigType) -> bool:
-    """Authenticate with AnySMS."""
-    params = {'id': config[CONF_CLIENT_ID], 'pass': config[CONF_API_KEY], 'test': 1}
-
-    resp = requests.get(
-        BASE_API_URL,
-        headers=HEADERS,
-        params=params,
-        timeout=TIMEOUT,
-    )
-    return resp.status_code == HTTPStatus.OK and "err:0" in resp.text
+    async def async_send_message(self, message: str, title: str | None = None) -> None:
+        """Send the message; title is not supported by SMS."""
+        unicode = not message.isascii()
+        params = {
+            "id": self._data[CONF_CLIENT_ID],
+            "pass": self._data[CONF_PASSWORD],
+            "gateway": self._data[CONF_GATEWAY],
+            "absender": self._data[CONF_SENDER],
+            "nummer": self._data[CONF_RECIPIENT],
+            "text": message,
+            # one SMS holds 160 characters, 70 in unicode mode
+            "utf": int(unicode),
+            "long": int(len(message) > (70 if unicode else 160)),
+        }
+        try:
+            await async_send(async_get_clientsession(self.hass), params)
+        except AnySmsError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="send_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
