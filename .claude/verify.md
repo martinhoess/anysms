@@ -9,21 +9,22 @@ Was hier nicht steht, wird nicht geraten. Öffentliches Repo: keine echten Zugan
 uv run -q --python 3.14 --no-project --with-requirements requirements_test.txt python -m pytest -q -p no:cacheprovider
 ```
 
-- `requirements_test.txt` pinnt `pytest-homeassistant-custom-component==0.13.367`, das bringt
-  Home Assistant `2026.9.4` mit, dieselbe Version wie `hacs.json` → `homeassistant`.
-  Ändert sich die Mindestversion, ziehen beide im selben Commit mit.
+- `requirements_test.txt` pinnt `pytest-homeassistant==2026.12.2` (Testpaket aus HA Core, Nachfolger von
+  `pytest-homeassistant-custom-component`, das bei HA 2026.10.4 stehen blieb). Paketversion = HA-Version;
+  `hacs.json` → `homeassistant` ist die Mindestversion 2026.12.0. Ändert sich eins, ziehen beide im selben Commit mit.
+- Python 3.14, `uv` baut eine Wegwerf-Umgebung. `pytest.ini` braucht `-p no:respx`, sonst bricht der Start am httpx-Alias.
 - Die Tests mocken das Gateway (`aioclient_mock`), es geht nie eine echte SMS raus.
-- Stand 2026-12-15: 29 grün.
+- Stand 2026-12-15: 31 grün (HA 2026.12.2).
 - `hassfest` lokal (Beleg 2026-12-15: „Invalid integrations: 0“), Core-Skripte im Tag der Mindestversion:
 
   ```bash
-  git clone -q --depth 1 --branch 2026.9.4 --filter=blob:none --sparse https://github.com/home-assistant/core.git <tmp>/core
-  git -C <tmp>/core sparse-checkout set script
-  cd <tmp>/core && uv run -q --python 3.14 --no-project --with-requirements <repo>/requirements_test.txt \
-    --with infrared-protocols --with ruff python -m script.hassfest --integration-path <repo>/custom_components/anysms
+  git clone -q --depth 1 --branch 2026.12.2 --filter=blob:none --sparse https://github.com/home-assistant/core.git <tmp>/core
+  git -C <tmp>/core sparse-checkout set script packages/hassfest
+  cd <tmp>/core && PYTHONPATH=packages/hassfest uv run -q --python 3.14 --no-project --with-requirements <repo>/requirements_test.txt \
+    --with ruff --with tqdm python -m script.hassfest --integration-path <repo>/custom_components/anysms
   ```
 
-- GitHub Actions (`.github/workflows/validate.yml`): hassfest, HACS-Prüfung, pytest.
+- GitHub Actions (`.github/workflows/validate.yml`): hassfest, HACS-Prüfung (gilt auch für den Marketplace), pytest.
 
 ## Deploy (führt niemand automatisch aus)
 

@@ -4,10 +4,16 @@
   "after_dependencies": [
     "cloud"
   ],
+  "categories": [
+    "messaging_notifications.email_sms_calls"
+  ],
   "codeowners": [
     "@martinhoess"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "dependencies": [
     "webhook"
   ],

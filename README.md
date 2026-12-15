@@ -13,10 +13,15 @@ Custom integration for the [AnySMS HTTP gateway](https://www.any-sms.info/)
 An [AnySMS account](https://www.any-sms.info/anmelden.php) with credit and its API key
 (customer area → Zugangsdaten; not the login password).
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-HACS: add this repository as a custom repository (category integration), install, restart Home Assistant.
+Requires Home Assistant 2026.12 or later.
+
+Marketplace: Settings → Marketplace → add this repository as a custom repository (type integration),
+install, restart Home Assistant.
 Manually: copy `custom_components/anysms` into your `custom_components` folder and restart.
+<!-- ha-marketplace:exclude-end -->
 
 ## Setup
 

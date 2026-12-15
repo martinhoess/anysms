@@ -35,12 +35,12 @@
     },
     "abort": {
       "already_configured": "This AnySMS account is already set up.",
-      "reauth_successful": "API key updated.",
       "invalid_auth": "Wrong customer number or API key.",
       "invalid_ip": "The gateway does not accept requests from this IP address.",
       "cannot_connect": "Gateway not reachable or unexpected answer.",
       "invalid_sender": "Sender: up to 16 digits or 11 characters.",
-      "invalid_recipient": "Number in international format: 00 or +, country code, number."
+      "invalid_recipient": "Number in international format: 00 or +, country code, number.",
+      "quote_recipient": "Put the number in quotes in the YAML (e.g. recipient: \"+49176…\"), otherwise YAML reads it as a number and may change it."
     }
   },
   "options": {
@@ -96,9 +96,6 @@
       "error": {
         "invalid_recipient": "Number in international format: 00 or +, country code, number.",
         "already_configured": "This number is already a recipient."
-      },
-      "abort": {
-        "reconfigure_successful": "Recipient changed."
       }
     }
   },
@@ -151,7 +148,7 @@
   "issues": {
     "yaml_import_failed": {
       "title": "AnySMS YAML could not be imported",
-      "description": "The YAML configuration of {action} was not imported ({reason}). Remove it from configuration.yaml and add AnySMS under Settings → Devices & services."
+      "description": "The YAML configuration of {action} was not imported ({reason}). Fix it and restart, or remove it from configuration.yaml and add AnySMS under Settings → Devices & services."
     }
   }
 }

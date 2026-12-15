@@ -149,7 +149,7 @@ async def test_yaml_import_two_blocks(hass: HomeAssistant, aioclient_mock) -> No
     (entry,) = hass.config_entries.async_entries(DOMAIN)
     assert entry.options["sender"] == "hass"
     assert sorted(s.title for s in entry.subentries.values()) == ["one", "two"]
-    assert not ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000")
+    assert not ir.async_get(hass).async_get_issue(DOMAIN, f"yaml_import_failed_100000_{blocks[0]['recipient']}")
 
 
 async def test_yaml_import_national_number(hass: HomeAssistant, aioclient_mock) -> None:
@@ -161,20 +161,36 @@ async def test_yaml_import_national_number(hass: HomeAssistant, aioclient_mock) 
     await hass.async_block_till_done()
     (entry,) = hass.config_entries.async_entries(DOMAIN)
     assert [s.title for s in entry.subentries.values()] == ["ok"]
-    assert ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000_0170000001")
 
 
-async def test_yaml_import_unquoted_plus(hass: HomeAssistant, aioclient_mock) -> None:
-    """`recipient: +49…` without quotes arrives as int; the + comes back, an old failure issue goes."""
-    ir.async_create_issue(hass, DOMAIN, "yaml_import_failed_100000", is_fixable=False,
-                          severity=ir.IssueSeverity.WARNING, translation_key="yaml_import_failed")
+@pytest.mark.parametrize("line", ["recipient: +491770000000", "recipient: 00436601234567"])
+async def test_yaml_import_unquoted_number(hass: HomeAssistant, aioclient_mock, line) -> None:
+    """Unquoted numbers become ints (+ lost, 0… octal); refused with a hint instead of guessed."""
+    from homeassistant.util.yaml import parse_yaml
+
     reply(aioclient_mock)
-    yaml = {"platform": DOMAIN, "client_id": 100000, "api_key": "secret", "recipient": 491770000000}
+    yaml = {"platform": DOMAIN, "client_id": 100000, "api_key": "secret", **parse_yaml(line)}
+    assert isinstance(yaml["recipient"], int)
     assert await async_setup_component(hass, "notify", {"notify": [yaml]})
     await hass.async_block_till_done()
-    (entry,) = hass.config_entries.async_entries(DOMAIN)
-    assert [s.data["recipient"] for s in entry.subentries.values()] == ["00491770000000"]
-    assert not ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000")
+    assert not hass.config_entries.async_entries(DOMAIN)
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"yaml_import_failed_100000_{yaml['recipient']}")
+    assert issue.translation_placeholders["reason"] == "quote_recipient"
+
+
+async def test_yaml_import_failure_issue_per_block(hass: HomeAssistant, aioclient_mock) -> None:
+    """A good block clears only its own old failure issue, not that of a bad block."""
+    ir.async_create_issue(hass, DOMAIN, f"yaml_import_failed_100000_{RECIPIENT}", is_fixable=False,
+                          severity=ir.IssueSeverity.WARNING, translation_key="yaml_import_failed")
+    reply(aioclient_mock)
+    base = {"platform": DOMAIN, "client_id": 100000, "api_key": "secret"}
+    blocks = [{**base, "recipient": "0170000002"}, {**base, "recipient": RECIPIENT}]
+    assert await async_setup_component(hass, "notify", {"notify": blocks})
+    await hass.async_block_till_done()
+    issues = ir.async_get(hass)
+    assert not issues.async_get_issue(DOMAIN, f"yaml_import_failed_100000_{RECIPIENT}")
+    assert issues.async_get_issue(DOMAIN, "yaml_import_failed_100000_0170000002")
 
 
 async def test_remove_recipient(hass: HomeAssistant, entry) -> None:
@@ -193,4 +209,4 @@ async def test_yaml_import_failed(hass: HomeAssistant, aioclient_mock) -> None:
     assert await async_setup_component(hass, "notify", {"notify": [yaml]})
     await hass.async_block_till_done()
     assert not hass.config_entries.async_entries(DOMAIN)
-    assert ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000_0049177000000")

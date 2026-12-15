@@ -35,12 +35,12 @@
     },
     "abort": {
       "already_configured": "Dieser AnySMS-Zugang ist schon eingerichtet.",
-      "reauth_successful": "API-Key aktualisiert.",
       "invalid_auth": "Kundennummer oder API-Key falsch.",
       "invalid_ip": "Das Gateway nimmt von dieser IP-Adresse nichts an.",
       "cannot_connect": "Gateway nicht erreichbar oder unerwartete Antwort.",
       "invalid_sender": "Absender: höchstens 16 Ziffern oder 11 Zeichen.",
-      "invalid_recipient": "Nummer im internationalen Format: 00 oder +, Ländervorwahl, Nummer."
+      "invalid_recipient": "Nummer im internationalen Format: 00 oder +, Ländervorwahl, Nummer.",
+      "quote_recipient": "Setze die Nummer in der YAML in Anführungszeichen (z. B. recipient: \"+49176…\"), sonst liest YAML sie als Zahl und verändert sie womöglich."
     }
   },
   "options": {
@@ -96,9 +96,6 @@
       "error": {
         "invalid_recipient": "Nummer im internationalen Format: 00 oder +, Ländervorwahl, Nummer.",
         "already_configured": "Diese Nummer ist schon Empfänger."
-      },
-      "abort": {
-        "reconfigure_successful": "Empfänger geändert."
       }
     }
   },
@@ -151,7 +148,7 @@
   "issues": {
     "yaml_import_failed": {
       "title": "AnySMS-YAML ließ sich nicht übernehmen",
-      "description": "Die YAML-Konfiguration von {action} wurde nicht übernommen ({reason}). Entferne sie aus der configuration.yaml und richte AnySMS unter Einstellungen → Geräte & Dienste ein."
+      "description": "Die YAML-Konfiguration von {action} wurde nicht übernommen ({reason}). Korrigiere sie und starte neu, oder entferne sie aus der configuration.yaml und richte AnySMS unter Einstellungen → Geräte & Dienste ein."
     }
   }
 }

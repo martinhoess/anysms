@@ -30,8 +30,8 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
         vol.Required(CONF_CLIENT_ID): cv.positive_int,
         vol.Required(CONF_API_KEY): cv.string,
         vol.Optional(CONF_CODE, default=20): vol.All(vol.Coerce(int), vol.In([20, 28, 29])),
-        # unquoted +49… is a YAML int and loses its +
-        vol.Required(CONF_RECIPIENT): lambda v: f"+{v}" if isinstance(v, int) else cv.string(v),
+        # int: unquoted in YAML; +49… lost its +, 0… may have been read as octal, so no guessing
+        vol.Required(CONF_RECIPIENT): vol.Any(int, cv.string),
         vol.Optional(CONF_SENDER, default="hass"): cv.string,
     }
 )
@@ -47,8 +47,10 @@ async def async_get_service(
     # blocks are set up in parallel; serialise so the second one finds the first entry
     async with hass.data.setdefault(f"{DOMAIN}_import", asyncio.Lock()):
         entry = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, str(config[CONF_CLIENT_ID]))
-        recipient = normalize_recipient(config[CONF_RECIPIENT])
-        if recipient is None:
+        recipient = None if isinstance(config[CONF_RECIPIENT], int) else normalize_recipient(config[CONF_RECIPIENT])
+        if isinstance(config[CONF_RECIPIENT], int):
+            result = {"type": FlowResultType.ABORT, "reason": "quote_recipient"}
+        elif recipient is None:
             result = {"type": FlowResultType.ABORT, "reason": "invalid_recipient"}
         elif entry is None:
             result = await hass.config_entries.flow.async_init(
@@ -62,12 +64,14 @@ async def async_get_service(
                 ))
             result = {"type": FlowResultType.ABORT, "reason": "already_configured"}
     ok = result["type"] is FlowResultType.CREATE_ENTRY or result.get("reason") == "already_configured"
+    # one failure issue per block, so a good block does not hide a bad one
+    failed_id = f"yaml_import_failed_{config[CONF_CLIENT_ID]}_{config[CONF_RECIPIENT]}"
     if ok:
-        async_delete_issue(hass, DOMAIN, f"yaml_import_failed_{config[CONF_CLIENT_ID]}")
+        async_delete_issue(hass, DOMAIN, failed_id)
     async_create_issue(
         hass,
         HOMEASSISTANT_DOMAIN if ok else DOMAIN,
-        f"deprecated_yaml_{DOMAIN}" if ok else f"yaml_import_failed_{config[CONF_CLIENT_ID]}",
+        f"deprecated_yaml_{DOMAIN}" if ok else failed_id,
         is_fixable=False,
         issue_domain=DOMAIN,
         severity=IssueSeverity.WARNING,

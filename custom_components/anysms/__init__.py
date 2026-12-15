@@ -23,7 +23,11 @@ from homeassistant.exceptions import (
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 
 from .api import (
     CONF_GATEWAY,
@@ -92,7 +96,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> None:
     """Set up the account: balance coordinator, notify entities per recipient."""
     session = async_get_clientsession(hass)
 
@@ -102,6 +106,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> bo
         except AnySmsError as err:
             if err.code == -1:
                 raise ConfigEntryAuthFailed(str(err)) from err
+            if err.code is None:
+                raise UpdateFailedUnreachable(str(err)) from err
             raise UpdateFailed(str(err)) from err
 
     coordinator = DataUpdateCoordinator(
@@ -119,7 +125,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> bo
     )
     entry.async_on_unload(lambda: webhook.async_unregister(hass, entry.data[CONF_WEBHOOK_ID]))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    return True
 
 
 async def _async_reload(hass: HomeAssistant, entry: AnySmsConfigEntry) -> None:
@@ -127,9 +132,9 @@ async def _async_reload(hass: HomeAssistant, entry: AnySmsConfigEntry) -> None:
     hass.config_entries.async_schedule_reload(entry.entry_id)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> None:
     """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
 
 async def _async_handle_status(
