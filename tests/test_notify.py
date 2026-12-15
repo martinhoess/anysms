@@ -30,6 +30,9 @@ async def _send(hass: HomeAssistant, message: str) -> None:
         ("✓" * 70, "2713" * 70, "1", "0"),
         ("✓" * 71, "2713" * 71, "1", "1"),
         ("B ✓", "004200202713", "1", "0"),
+        # an emoji is a surrogate pair, two of the 70 units
+        ("😀" * 35, "D83DDE00" * 35, "1", "0"),
+        ("😀" * 36, "D83DDE00" * 36, "1", "1"),
     ],
 )
 async def test_send(hass: HomeAssistant, aioclient_mock, entry, message, text, utf, long) -> None:
