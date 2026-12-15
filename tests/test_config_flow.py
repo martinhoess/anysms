@@ -61,7 +61,7 @@ async def test_invalid_sender(hass: HomeAssistant, aioclient_mock) -> None:
 
 @pytest.mark.parametrize("recipient", ["+49 176 0000000", "0049176/0000000"])
 async def test_recipient_normalized(hass: HomeAssistant, aioclient_mock, recipient) -> None:
-    """+ becomes 00, separators go; both spellings are the same entry."""
+    """+ becomes 00, separators go, so the unique id does not depend on the spelling."""
     reply(aioclient_mock)
     result = await _submit(hass, {**DATA, "recipient": recipient})
     assert result["data"]["recipient"] == "00491760000000"

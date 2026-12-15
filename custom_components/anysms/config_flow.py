@@ -58,9 +58,9 @@ class AnySmsConfigFlow(ConfigFlow, domain=DOMAIN):
                 f"{user_input[CONF_CLIENT_ID]}_{user_input[CONF_RECIPIENT]}"
             )
             self._abort_if_unique_id_configured()
-            # API: max. 16 digits or 11 characters
             if not re.fullmatch(r"00\d{4,15}", user_input[CONF_RECIPIENT]):
                 errors[CONF_RECIPIENT] = "invalid_recipient"
+            # API: max. 16 digits or 11 characters
             if not re.fullmatch(r"\d{1,16}|.{1,11}", user_input[CONF_SENDER]):
                 errors[CONF_SENDER] = "invalid_sender"
             if not errors:

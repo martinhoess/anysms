@@ -75,7 +75,7 @@ async def test_send_error(hass: HomeAssistant, aioclient_mock, entry) -> None:
         # aiohttp puts the request URL, query included, into its error text
         {"exc": aiohttp.ClientError(f"{SEND_URL}?id=100000&pass=secret")},
         {"exc": TimeoutError("pass=secret")},
-        {"status": 500},
+        {"status": 500},  # status path only, the mock URL has no query
     ],
 )
 async def test_unreachable_hides_password(
