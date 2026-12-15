@@ -7,6 +7,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
@@ -95,7 +96,7 @@ async def test_options(hass: HomeAssistant, aioclient_mock, entry) -> None:
 async def test_reauth(hass: HomeAssistant, aioclient_mock, entry) -> None:
     """Rejected key on send starts reauth; new key is checked and stored."""
     reply(aioclient_mock, "err:-1\n")
-    with pytest.raises(Exception):
+    with pytest.raises(HomeAssistantError):
         await hass.services.async_call("notify", "send_message", {"entity_id": NOTIFY, "message": "ON"}, blocking=True)
     await hass.async_block_till_done()
     flows = hass.config_entries.flow.async_progress()
@@ -108,15 +109,19 @@ async def test_reauth(hass: HomeAssistant, aioclient_mock, entry) -> None:
     assert entry.data["api_key"] == "new"
 
 
-async def test_balance_auth_error_starts_reauth(hass: HomeAssistant, aioclient_mock) -> None:
-    """balance.php error 1 at setup = wrong key."""
-
-    reply(aioclient_mock, balance="<status><error>1</error></status>")
+@pytest.mark.parametrize(
+    ("balance", "reauth"), [("<status><error>1</error></status>", True), ("<html>", False)]
+)
+async def test_balance_failure_keeps_sending(hass: HomeAssistant, aioclient_mock, balance, reauth) -> None:
+    """balance.php failing only makes the sensor unavailable; error 1 = wrong key starts reauth."""
+    reply(aioclient_mock, balance=balance)
     result = await _submit(hass, USER)
     await hass.async_block_till_done()
     entry = hass.config_entries.async_get_entry(result["result"].entry_id)
-    assert entry.state is config_entries.ConfigEntryState.SETUP_ERROR
-    assert [f["context"]["source"] for f in hass.config_entries.flow.async_progress()] == ["reauth"]
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    assert hass.states.get(SENSOR).state == "unavailable"
+    flows = [f["context"]["source"] for f in hass.config_entries.flow.async_progress()]
+    assert flows == (["reauth"] if reauth else [])
 
 
 async def test_yaml_import(hass: HomeAssistant, aioclient_mock) -> None:
@@ -132,6 +137,28 @@ async def test_yaml_import(hass: HomeAssistant, aioclient_mock) -> None:
     assert (sub.title, sub.data) == ("anysms", {"recipient": RECIPIENT})
     assert ir.async_get(hass).async_get_issue("homeassistant", f"deprecated_yaml_{DOMAIN}")
     assert hass.states.get("notify.anysms") is not None
+
+
+async def test_yaml_import_two_blocks(hass: HomeAssistant, aioclient_mock) -> None:
+    """0.0.x: one block per recipient; both end up in one entry, old default sender works."""
+    reply(aioclient_mock)
+    base = {"platform": DOMAIN, "client_id": 100000, "api_key": "secret"}
+    blocks = [{**base, "name": "one", "recipient": "0049170000001"}, {**base, "name": "two", "recipient": "0049170000002"}]
+    assert await async_setup_component(hass, "notify", {"notify": blocks})
+    await hass.async_block_till_done()
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+    assert entry.options["sender"] == "hass"
+    assert sorted(s.title for s in entry.subentries.values()) == ["one", "two"]
+    assert not ir.async_get(hass).async_get_issue(DOMAIN, "yaml_import_failed_100000")
+
+
+async def test_remove_recipient(hass: HomeAssistant, entry) -> None:
+    """Removing a recipient removes its entity; the account stays loaded."""
+    sub = next(iter(entry.subentries))
+    assert hass.config_entries.async_remove_subentry(entry, sub)
+    await hass.async_block_till_done()
+    assert hass.states.get(NOTIFY) is None
+    assert entry.state is config_entries.ConfigEntryState.LOADED
 
 
 async def test_yaml_import_failed(hass: HomeAssistant, aioclient_mock) -> None:

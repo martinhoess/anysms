@@ -78,7 +78,8 @@ Every report fires the event `anysms_status`:
 ## Upgrading from 0.0.x
 
 The YAML platform `notify: - platform: anysms` is imported once into an entry with one recipient; a repair
-issue then asks you to remove the YAML block. The action `notify.anysms` is gone: switch automations to
+issue then asks you to remove the YAML block. Until the YAML block is removed, Home Assistant logs "Failed to initialize notification service anysms"
+at every start; that is expected. The action `notify.anysms` is gone: switch automations to
 `notify.send_message` with the new entity.
 
 ## Upgrading from 0.1.0

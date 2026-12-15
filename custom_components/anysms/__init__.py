@@ -34,6 +34,7 @@ from .api import (
     DOMAIN,
     EVENT_STATUS,
     STATUS,
+    STATUS_GATEWAYS,
     GATEWAYS,
     AnySmsError,
     async_balance,
@@ -108,7 +109,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> bo
         # sends refresh it from their answer, polling only catches top-ups
         update_method=update, update_interval=timedelta(hours=6),
     )
-    await coordinator.async_config_entry_first_refresh()
+    # not first_refresh: SMS must work even if balance.php fails; auth errors still start reauth
+    await coordinator.async_refresh()
     entry.runtime_data = AnySmsData(coordinator)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     webhook.async_register(
@@ -181,7 +183,7 @@ async def async_send_sms(
         "utf": int(unicode),
         "long": int(len(message) > (70 if unicode else 160)),
     }
-    if entry.options.get(CONF_STATUS_REPORT):
+    if entry.options.get(CONF_STATUS_REPORT) and params["gateway"] in STATUS_GATEWAYS:
         params["notify"] = 1
     try:
         result = await async_send(async_get_clientsession(hass), params)

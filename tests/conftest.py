@@ -16,7 +16,7 @@ RECIPIENT = "00491770000000"
 WEBHOOK_ID = "hook123"
 OK = f"err:0\nNummer:{RECIPIENT}\nMSGID:4711\nPreis:6.5 Cent\nRestguthaben:10.00 EUR\nGuthabenlimit:1 EUR\n"
 BALANCE = '<?xml version="1.0" encoding="iso-8859-1"?>\n<status>\n<error>0</error><balance>1821.9</balance></status>'
-NOTIFY = "notify.standheizung"
+NOTIFY = "notify.car_heater"
 SENSOR = "sensor.anysms_100000_balance"
 
 
@@ -39,13 +39,13 @@ def sends(aioclient_mock) -> list[dict]:
 
 @pytest.fixture
 async def entry(hass: HomeAssistant, aioclient_mock) -> MockConfigEntry:
-    """Loaded account with recipient Standheizung."""
+    """Loaded account with recipient Car heater."""
     reply(aioclient_mock)
     entry = MockConfigEntry(
         domain=DOMAIN, version=2, title="AnySMS 100000", unique_id="100000",
         data={**ACCOUNT, "webhook_id": WEBHOOK_ID}, options=OPTIONS,
         subentries_data=[ConfigSubentryData(
-            subentry_type="recipient", title="Standheizung", unique_id=RECIPIENT,
+            subentry_type="recipient", title="Car heater", unique_id=RECIPIENT,
             data={"recipient": RECIPIENT},
         )],
     )

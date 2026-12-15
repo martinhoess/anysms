@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import voluptuous as vol
 
 from homeassistant.components.notify import PLATFORM_SCHEMA, NotifyEntity
@@ -16,7 +18,7 @@ from homeassistant.helpers.issue_registry import IssueSeverity, async_create_iss
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 
 from . import AnySmsConfigEntry, async_send_sms
-from .api import CONF_RECIPIENT, CONF_SENDER, DOMAIN
+from .api import CONF_RECIPIENT, CONF_SENDER, DOMAIN, SUBENTRY_RECIPIENT, normalize_recipient
 
 # old YAML platform of 0.0.x, only read to import it
 PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
@@ -25,7 +27,7 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
         vol.Required(CONF_API_KEY): cv.string,
         vol.Optional(CONF_CODE, default=20): vol.All(vol.Coerce(int), vol.In([20, 28, 29])),
         vol.Required(CONF_RECIPIENT): cv.string,
-        vol.Required(CONF_SENDER): cv.string,
+        vol.Optional(CONF_SENDER, default="hass"): cv.string,
     }
 )
 
@@ -33,10 +35,25 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
 async def async_get_service(
     hass: HomeAssistant, config: ConfigType, discovery_info: DiscoveryInfoType | None = None
 ) -> None:
-    """Import `notify: - platform: anysms` into a config entry; no legacy service any more."""
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_IMPORT}, data=dict(config)
-    )
+    """Import `notify: - platform: anysms` into a config entry; no legacy service any more.
+
+    0.0.x had one block per recipient, so further blocks of the same account become subentries.
+    """
+    # blocks are set up in parallel; serialise so the second one finds the first entry
+    async with hass.data.setdefault(f"{DOMAIN}_import", asyncio.Lock()):
+        entry = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, str(config[CONF_CLIENT_ID]))
+        recipient = normalize_recipient(config[CONF_RECIPIENT])
+        if entry is None or recipient is None:
+            result = await hass.config_entries.flow.async_init(
+                DOMAIN, context={"source": SOURCE_IMPORT}, data=dict(config)
+            )
+        else:
+            if all(s.unique_id != recipient for s in entry.subentries.values()):
+                hass.config_entries.async_add_subentry(entry, ConfigSubentry(
+                    subentry_type=SUBENTRY_RECIPIENT, title=config.get(CONF_NAME, DOMAIN),
+                    unique_id=recipient, data={CONF_RECIPIENT: recipient},
+                ))
+            result = {"type": FlowResultType.ABORT, "reason": "already_configured"}
     ok = result["type"] is FlowResultType.CREATE_ENTRY or result.get("reason") == "already_configured"
     async_create_issue(
         hass,
@@ -83,7 +100,6 @@ class AnySmsNotifyEntity(NotifyEntity):
             name=subentry.title,
             manufacturer="AnySMS",
             entry_type=DeviceEntryType.SERVICE,
-            via_device=(DOMAIN, entry.entry_id),
         )
 
     async def async_send_message(self, message: str, title: str | None = None) -> None:

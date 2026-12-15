@@ -61,7 +61,7 @@ def _status_url(hass: HomeAssistant, webhook_id: str) -> dict[str, str]:
         domain, port = url.hostname or "", str(url.port or (443 if url.scheme == "https" else 80))
         scheme = url.scheme
     except NoURLAvailableError:
-        domain, port, scheme = "<no external URL in Home Assistant>", "443", "https"
+        domain, port, scheme = "(no external URL in Home Assistant)", "443", "https"
     return {"scheme": scheme, "domain": domain, "port": port, "path": webhook.async_generate_path(webhook_id).lstrip("/")}
 RECIPIENT_SCHEMA = vol.Schema({vol.Required(CONF_NAME): str, vol.Required(CONF_RECIPIENT): str})
 
@@ -134,7 +134,8 @@ class AnySmsConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             await _check_account(self, entry.data[CONF_CLIENT_ID], user_input[CONF_API_KEY], errors)
             if not errors:
-                return self.async_update_reload_and_abort(entry, data_updates=user_input)
+                # the update listener reloads the entry
+                return self.async_update_and_abort(entry, data_updates=user_input)
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=vol.Schema(API_KEY),
