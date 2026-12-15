@@ -110,7 +110,8 @@ async def test_reauth(hass: HomeAssistant, aioclient_mock, entry) -> None:
 
 
 @pytest.mark.parametrize(
-    ("balance", "reauth"), [("<status><error>1</error></status>", True), ("<html>", False)]
+    ("balance", "reauth"),
+    [("<status><error>1</error></status>", True), ("<html>", False), ("<status><error>4</error></status>", False)],
 )
 async def test_balance_failure_keeps_sending(hass: HomeAssistant, aioclient_mock, balance, reauth) -> None:
     """balance.php failing only makes the sensor unavailable; error 1 = wrong key starts reauth."""
@@ -176,21 +177,7 @@ async def test_yaml_import_unquoted_number(hass: HomeAssistant, aioclient_mock, 
     await hass.async_block_till_done()
     assert not hass.config_entries.async_entries(DOMAIN)
     issue = ir.async_get(hass).async_get_issue(DOMAIN, f"yaml_import_failed_100000_{yaml['recipient']}")
-    assert issue.translation_placeholders["reason"] == "quote_recipient"
-
-
-async def test_yaml_import_failure_issue_per_block(hass: HomeAssistant, aioclient_mock) -> None:
-    """A good block clears only its own old failure issue, not that of a bad block."""
-    ir.async_create_issue(hass, DOMAIN, f"yaml_import_failed_100000_{RECIPIENT}", is_fixable=False,
-                          severity=ir.IssueSeverity.WARNING, translation_key="yaml_import_failed")
-    reply(aioclient_mock)
-    base = {"platform": DOMAIN, "client_id": 100000, "api_key": "secret"}
-    blocks = [{**base, "recipient": "0170000002"}, {**base, "recipient": RECIPIENT}]
-    assert await async_setup_component(hass, "notify", {"notify": blocks})
-    await hass.async_block_till_done()
-    issues = ir.async_get(hass)
-    assert not issues.async_get_issue(DOMAIN, f"yaml_import_failed_100000_{RECIPIENT}")
-    assert issues.async_get_issue(DOMAIN, "yaml_import_failed_100000_0170000002")
+    assert issue.translation_key == "yaml_quote_recipient"
 
 
 async def test_remove_recipient(hass: HomeAssistant, entry) -> None:

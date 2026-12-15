@@ -39,8 +39,7 @@
       "invalid_ip": "Das Gateway nimmt von dieser IP-Adresse nichts an.",
       "cannot_connect": "Gateway nicht erreichbar oder unerwartete Antwort.",
       "invalid_sender": "Absender: höchstens 16 Ziffern oder 11 Zeichen.",
-      "invalid_recipient": "Nummer im internationalen Format: 00 oder +, Ländervorwahl, Nummer.",
-      "quote_recipient": "Setze die Nummer in der YAML in Anführungszeichen (z. B. recipient: \"+49176…\"), sonst liest YAML sie als Zahl und verändert sie womöglich."
+      "invalid_recipient": "Nummer im internationalen Format: 00 oder +, Ländervorwahl, Nummer."
     }
   },
   "options": {
@@ -149,6 +148,10 @@
     "yaml_import_failed": {
       "title": "AnySMS-YAML ließ sich nicht übernehmen",
       "description": "Die YAML-Konfiguration von {action} wurde nicht übernommen ({reason}). Korrigiere sie und starte neu, oder entferne sie aus der configuration.yaml und richte AnySMS unter Einstellungen → Geräte & Dienste ein."
+    },
+    "yaml_quote_recipient": {
+      "title": "AnySMS-YAML: Nummer in Anführungszeichen setzen",
+      "description": "Die Nummer von {action} steht in der configuration.yaml ohne Anführungszeichen. YAML liest sie dann als Zahl: Ein führendes + geht verloren, eine führende 0 kann die Ziffern verändern. Deshalb wurde sie nicht übernommen. Schreibe sie in Anführungszeichen, z. B. recipient: \"+49176…\", und starte neu, oder entferne den Block und richte AnySMS unter Einstellungen → Geräte & Dienste ein."
     }
   }
 }

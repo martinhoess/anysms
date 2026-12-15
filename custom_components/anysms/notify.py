@@ -17,7 +17,6 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.issue_registry import (
     IssueSeverity,
     async_create_issue,
-    async_delete_issue,
 )
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 
@@ -66,8 +65,7 @@ async def async_get_service(
     ok = result["type"] is FlowResultType.CREATE_ENTRY or result.get("reason") == "already_configured"
     # one failure issue per block, so a good block does not hide a bad one
     failed_id = f"yaml_import_failed_{config[CONF_CLIENT_ID]}_{config[CONF_RECIPIENT]}"
-    if ok:
-        async_delete_issue(hass, DOMAIN, failed_id)
+    quote = result.get("reason") == "quote_recipient"
     async_create_issue(
         hass,
         HOMEASSISTANT_DOMAIN if ok else DOMAIN,
@@ -75,7 +73,7 @@ async def async_get_service(
         is_fixable=False,
         issue_domain=DOMAIN,
         severity=IssueSeverity.WARNING,
-        translation_key="deprecated_yaml" if ok else "yaml_import_failed",
+        translation_key="deprecated_yaml" if ok else "yaml_quote_recipient" if quote else "yaml_import_failed",
         translation_placeholders={
             "domain": DOMAIN,
             "integration_title": "AnySMS",

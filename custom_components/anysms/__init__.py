@@ -106,7 +106,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AnySmsConfigEntry) -> No
         except AnySmsError as err:
             if err.code == -1:
                 raise ConfigEntryAuthFailed(str(err)) from err
-            if err.code is None:
+            if err.unreachable:
                 raise UpdateFailedUnreachable(str(err)) from err
             raise UpdateFailed(str(err)) from err
 

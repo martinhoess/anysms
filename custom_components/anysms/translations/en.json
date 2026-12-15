@@ -39,8 +39,7 @@
       "invalid_ip": "The gateway does not accept requests from this IP address.",
       "cannot_connect": "Gateway not reachable or unexpected answer.",
       "invalid_sender": "Sender: up to 16 digits or 11 characters.",
-      "invalid_recipient": "Number in international format: 00 or +, country code, number.",
-      "quote_recipient": "Put the number in quotes in the YAML (e.g. recipient: \"+49176…\"), otherwise YAML reads it as a number and may change it."
+      "invalid_recipient": "Number in international format: 00 or +, country code, number."
     }
   },
   "options": {
@@ -149,6 +148,10 @@
     "yaml_import_failed": {
       "title": "AnySMS YAML could not be imported",
       "description": "The YAML configuration of {action} was not imported ({reason}). Fix it and restart, or remove it from configuration.yaml and add AnySMS under Settings → Devices & services."
+    },
+    "yaml_quote_recipient": {
+      "title": "AnySMS YAML: put the number in quotes",
+      "description": "The number of {action} has no quotes in configuration.yaml. YAML then reads it as a number: a leading + gets lost and a leading 0 may change the digits, so it was not imported. Write it in quotes, e.g. recipient: \"+49176…\", and restart, or remove the block and add AnySMS under Settings → Devices & services."
     }
   }
 }

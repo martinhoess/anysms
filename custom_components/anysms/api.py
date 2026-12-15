@@ -39,9 +39,10 @@ ERRORS = {
 class AnySmsError(Exception):
     """Gateway refused the request; code is None if it was not reachable or answered oddly."""
 
-    def __init__(self, code: int | None, text: str | None = None) -> None:
-        """Store the gateway error code."""
+    def __init__(self, code: int | None, text: str | None = None, *, unreachable: bool = False) -> None:
+        """Store the gateway error code; unreachable only for network errors."""
         self.code = code
+        self.unreachable = unreachable
         text = text or (
             "Gateway not reachable" if code is None else ERRORS.get(code, "Unknown error")
         )
@@ -61,7 +62,7 @@ async def _async_get(session: aiohttp.ClientSession, url: str, params: dict[str,
             return await resp.text(encoding="iso-8859-1")
     except (aiohttp.ClientError, TimeoutError):
         # from None: aiohttp errors carry the URL, and the URL carries the API key
-        raise AnySmsError(None) from None
+        raise AnySmsError(None, unreachable=True) from None
 
 
 async def async_send(session: aiohttp.ClientSession, params: dict[str, Any]) -> dict[str, str]:
