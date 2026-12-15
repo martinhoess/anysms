@@ -174,17 +174,24 @@ async def async_send_sms(
     gateway: int | None = None,
 ) -> dict[str, Any]:
     """Send one SMS with the account of entry; options give the defaults."""
-    unicode = not message.isascii()
+    try:
+        message.encode("iso-8859-15")
+        text, length, unicode = message, len(message), False
+    except UnicodeEncodeError:
+        # utf=1 wants UTF-16 as hex; plain UTF-8 arrives as garbage (real test 15.12.2026)
+        text = message.encode("utf-16-be").hex().upper()
+        length, unicode = len(text) // 4, True
     params = {
         "id": entry.data[CONF_CLIENT_ID],
         "pass": entry.data[CONF_API_KEY],
         "gateway": gateway or entry.options[CONF_GATEWAY],
         "absender": sender or entry.options[CONF_SENDER],
         "nummer": recipient,
-        "text": message,
+        "text": text,
         # one SMS holds 160 characters, 70 in unicode mode
+        # shortcut: counts € and other GSM extension characters once, upgrade if long texts get cut
         "utf": int(unicode),
-        "long": int(len(message) > (70 if unicode else 160)),
+        "long": int(length > (70 if unicode else 160)),
     }
     # all selectable gateways (20, 28, 29) offer status reports (AnySMS customer area, 12/2026)
     if entry.options.get(CONF_STATUS_REPORT):

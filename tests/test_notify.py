@@ -13,7 +13,7 @@ from pytest_homeassistant.common import async_capture_events
 
 from custom_components.anysms.api import DOMAIN, SEND_URL
 
-from .conftest import NOTIFY, RECIPIENT, SENSOR, WEBHOOK_ID, reply, sends
+from .conftest import NOTIFY, RECIPIENT, SENSOR, WEBHOOK_ID, raw_sends, reply, sends
 
 
 async def _send(hass: HomeAssistant, message: str) -> None:
@@ -21,17 +21,24 @@ async def _send(hass: HomeAssistant, message: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("message", "utf", "long"),
-    [("ON", "0", "0"), ("x" * 160, "0", "0"), ("x" * 161, "0", "1"), ("ä" * 70, "1", "0"), ("ä" * 71, "1", "1")],
+    ("message", "text", "utf", "long"),
+    [
+        ("ON", "ON", "0", "0"),
+        ("x" * 160, "x" * 160, "0", "0"),
+        ("x" * 161, "x" * 161, "0", "1"),
+        ("Grüße €", "Gr%FC%DFe+%A4", "0", "0"),
+        ("✓" * 70, "2713" * 70, "1", "0"),
+        ("✓" * 71, "2713" * 71, "1", "1"),
+        ("B ✓", "004200202713", "1", "0"),
+    ],
 )
-async def test_send(hass: HomeAssistant, aioclient_mock, entry, message, utf, long) -> None:
-    """Parameters per API doc; long only beyond one SMS; balance from the answer."""
+async def test_send(hass: HomeAssistant, aioclient_mock, entry, message, text, utf, long) -> None:
+    """ISO-8859-15 as plain text, anything else as UTF-16 hex with utf=1; long only beyond one SMS."""
     reply(aioclient_mock)
     await _send(hass, message)
-    assert sends(aioclient_mock) == [{
-        "id": "100000", "pass": "secret", "gateway": "20", "absender": "HomeAssist",
-        "nummer": RECIPIENT, "text": message, "utf": utf, "long": long,
-    }]
+    assert raw_sends(aioclient_mock) == [
+        f"id=100000&pass=secret&gateway=20&absender=HomeAssist&nummer={RECIPIENT}&text={text}&utf={utf}&long={long}"
+    ]
     assert hass.states.get(SENSOR).state == "10.0"
 
 

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from urllib.parse import urlencode
 
 import aiohttp
+from yarl import URL
 
 DOMAIN = "anysms"
 CONF_GATEWAY = "gateway"
@@ -56,7 +58,9 @@ def normalize_recipient(number: str) -> str | None:
 
 async def _async_get(session: aiohttp.ClientSession, url: str, params: dict[str, Any]) -> str:
     try:
-        async with session.get(url, params=params, timeout=TIMEOUT) as resp:
+        # the gateway reads ISO-8859-15 (API doc); aiohttp would encode params as UTF-8
+        query = urlencode(params, encoding="iso-8859-15", errors="replace")
+        async with session.get(URL(f"{url}?{query}", encoded=True), timeout=TIMEOUT) as resp:
             resp.raise_for_status()
             return await resp.text(encoding="iso-8859-1")
     except (aiohttp.ClientError, TimeoutError):

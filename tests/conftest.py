@@ -37,6 +37,11 @@ def sends(aioclient_mock) -> list[dict]:
     return [dict(c[1].query) for c in aioclient_mock.mock_calls if str(c[1]).startswith(SEND_URL)]
 
 
+def raw_sends(aioclient_mock) -> list[str]:
+    """Query of every send_sms.php call as sent, percent-encoding included."""
+    return [c[1].raw_query_string for c in aioclient_mock.mock_calls if str(c[1]).startswith(SEND_URL)]
+
+
 @pytest.fixture
 async def entry(hass: HomeAssistant, aioclient_mock) -> MockConfigEntry:
     """Loaded account with recipient Car heater."""

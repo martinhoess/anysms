@@ -131,7 +131,7 @@
         },
         "message": {
           "name": "Nachricht",
-          "description": "Über 160 Zeichen (70 bei Nicht-ASCII-Zeichen) geht sie als verkettete SMS raus."
+          "description": "Über 160 Zeichen geht sie als verkettete SMS raus. Umlaute sind kein Problem; andere Zeichen wie Emoji schalten auf Unicode mit 70 Zeichen je SMS."
         },
         "sender": {
           "name": "Absender",

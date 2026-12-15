@@ -131,7 +131,7 @@
         },
         "message": {
           "name": "Message",
-          "description": "Over 160 characters (70 with non-ASCII characters) it is sent as concatenated SMS."
+          "description": "Over 160 characters it is sent as concatenated SMS. Umlauts are fine; other characters such as emoji switch to Unicode with 70 characters per SMS."
         },
         "sender": {
           "name": "Sender",

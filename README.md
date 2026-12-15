@@ -63,7 +63,7 @@ data:
 response_variable: sms  # msgid, price, balance
 ```
 
-Messages over 160 characters (70 with non-ASCII characters) are sent as concatenated SMS.
+Messages over 160 characters are sent as concatenated SMS. Text goes out as ISO-8859-15, so German umlauts and ß cost nothing extra. Other characters (✓, emoji) switch the SMS to Unicode, which holds 70 characters, and an emoji takes two of them.
 If the gateway refuses a message (no credit, spam block, ...), the action fails with the gateway error code.
 
 ## Delivery status reports
