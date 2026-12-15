@@ -71,7 +71,6 @@ If the gateway refuses a message (no credit, spam block, ...), the action fails 
 AnySMS can report whether an SMS reached the phone. It calls a URL of yours for every report, and
 this integration receives it with a Home Assistant webhook. Requirements:
 
-- gateway 10, 11, 20, 21, 28 or 30 (not 29)
 - Home Assistant reachable from the internet, e.g. Home Assistant Cloud (Nabu Casa) or your own domain
 
 AnySMS has no API to set the URL, so this is a one-time manual step in the AnySMS customer area:

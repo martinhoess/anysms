@@ -107,15 +107,6 @@ async def test_status_report(hass: HomeAssistant, aioclient_mock, hass_client_no
     assert not entry.runtime_data.pending
 
 
-async def test_no_status_report_on_gateway_29(hass: HomeAssistant, aioclient_mock, entry) -> None:
-    """AnySMS offers status reports only on some gateways; others get no notify=1."""
-    hass.config_entries.async_update_entry(entry, options={**entry.options, "gateway": 29, "status_report": True})
-    await hass.async_block_till_done()
-    reply(aioclient_mock)
-    await _send(hass, "ON")
-    assert "notify" not in sends(aioclient_mock)[0]
-
-
 async def test_unload(hass: HomeAssistant, entry) -> None:
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert hass.states.get(NOTIFY).state == "unavailable"

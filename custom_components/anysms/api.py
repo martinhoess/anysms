@@ -17,7 +17,6 @@ SUBENTRY_RECIPIENT = "recipient"
 EVENT_STATUS = "anysms_status"
 # status report: 0 delivered, 1 buffered, 2 not deliverable (AnySMS customer area)
 STATUS = {"0": "delivered", "1": "buffered", "2": "failed"}
-STATUS_GATEWAYS = {10, 11, 20, 21, 28, 30}
 GATEWAYS = [20, 28, 29]
 
 SEND_URL = "https://www.any-sms.biz/gateway/send_sms.php"

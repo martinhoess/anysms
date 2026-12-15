@@ -46,7 +46,7 @@
     "step": {
       "init": {
         "title": "AnySMS-Optionen",
-        "description": "Statusberichte gibt es nur bei Gateway 10, 11, 20, 21, 28 oder 30 und brauchen eine Adresse, die aus dem Internet erreichbar ist (z. B. Home Assistant Cloud). Im AnySMS-Kundenbereich unter „Einstellung Ihres Servers“ {scheme}://{domain} mit Port {port} eintragen, unter „Notify: Weiterleitung des Statusberichts“ das Script {path}. Jeder Bericht löst das Ereignis anysms_status aus.",
+        "description": "Statusberichte brauchen eine Adresse, die aus dem Internet erreichbar ist (z. B. Home Assistant Cloud). Im AnySMS-Kundenbereich unter „Einstellung Ihres Servers“ {scheme}://{domain} mit Port {port} eintragen, unter „Notify: Weiterleitung des Statusberichts“ das Script {path}. Jeder Bericht löst das Ereignis anysms_status aus.",
         "data": {
           "gateway": "Standard-Gateway",
           "sender": "Standard-Absender",

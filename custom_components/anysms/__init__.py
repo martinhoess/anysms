@@ -38,7 +38,6 @@ from .api import (
     DOMAIN,
     EVENT_STATUS,
     STATUS,
-    STATUS_GATEWAYS,
     GATEWAYS,
     AnySmsError,
     async_balance,
@@ -188,7 +187,8 @@ async def async_send_sms(
         "utf": int(unicode),
         "long": int(len(message) > (70 if unicode else 160)),
     }
-    if entry.options.get(CONF_STATUS_REPORT) and params["gateway"] in STATUS_GATEWAYS:
+    # all selectable gateways (20, 28, 29) offer status reports (AnySMS customer area, 12/2026)
+    if entry.options.get(CONF_STATUS_REPORT):
         params["notify"] = 1
     try:
         result = await async_send(async_get_clientsession(hass), params)
