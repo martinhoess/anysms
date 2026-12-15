@@ -40,6 +40,8 @@ from .api import (
     EVENT_STATUS,
     STATUS,
     GATEWAYS,
+    GSM7,
+    GSM7_EXT,
     AnySmsError,
     async_balance,
     async_send,
@@ -174,13 +176,19 @@ async def async_send_sms(
     gateway: int | None = None,
 ) -> dict[str, Any]:
     """Send one SMS with the account of entry; options give the defaults."""
+    # plain text goes out as ISO-8859-15 (API doc), so it must fit both that and GSM 03.38
     try:
         message.encode("iso-8859-15")
-        text, length, unicode = message, len(message), False
+        plain = set(message) <= GSM7 | GSM7_EXT
     except UnicodeEncodeError:
+        plain = False
+    if plain:
+        text, unicode = message, False
+        length = len(message) + sum(c in GSM7_EXT for c in message)
+    else:
         # utf=1 wants UTF-16 as hex; plain UTF-8 arrives as garbage (real test 15.12.2026)
-        text = message.encode("utf-16-be").hex().upper()
-        length, unicode = len(text) // 4, True
+        text, unicode = message.encode("utf-16-be").hex().upper(), True
+        length = len(text) // 4
     params = {
         "id": entry.data[CONF_CLIENT_ID],
         "pass": entry.data[CONF_API_KEY],
@@ -188,8 +196,7 @@ async def async_send_sms(
         "absender": sender or entry.options[CONF_SENDER],
         "nummer": recipient,
         "text": text,
-        # one SMS holds 160 characters, 70 in unicode mode
-        # shortcut: counts € and other GSM extension characters once, upgrade if long texts get cut
+        # one SMS holds 160 septets, 70 UTF-16 units in unicode mode
         "utf": int(unicode),
         "long": int(length > (70 if unicode else 160)),
     }

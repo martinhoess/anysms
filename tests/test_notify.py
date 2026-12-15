@@ -27,6 +27,10 @@ async def _send(hass: HomeAssistant, message: str) -> None:
         ("x" * 160, "x" * 160, "0", "0"),
         ("x" * 161, "x" * 161, "0", "1"),
         ("Grüße €", "Gr%FC%DFe+%A4", "0", "0"),
+        # € is two septets; ° is no GSM character and switches to unicode (gateway dropped it, 15.12.2026)
+        ("€" * 80, "%A4" * 80, "0", "0"),
+        ("€" * 81, "%A4" * 81, "0", "1"),
+        ("21 °C", "00320031002000B00043", "1", "0"),
         ("✓" * 70, "2713" * 70, "1", "0"),
         ("✓" * 71, "2713" * 71, "1", "1"),
         ("B ✓", "004200202713", "1", "0"),

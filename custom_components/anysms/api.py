@@ -20,6 +20,12 @@ EVENT_STATUS = "anysms_status"
 # status report: 0 delivered, 1 buffered, 2 not deliverable (AnySMS customer area)
 STATUS = {"0": "delivered", "1": "buffered", "2": "failed"}
 GATEWAYS = [20, 28, 29]
+# GSM 03.38 alphabet: the gateway drops other characters from plain text (° in the real test 15.12.2026)
+GSM7 = set(
+    "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?"
+    "¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
+)
+GSM7_EXT = set("^{}\\[~]|€\f")  # two septets each
 
 SEND_URL = "https://www.any-sms.biz/gateway/send_sms.php"
 BALANCE_URL = "https://www.any-sms.biz/gateway/balance.php"
